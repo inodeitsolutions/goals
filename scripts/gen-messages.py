@@ -215,6 +215,7 @@ M = {
  'alert_inactive': ('Bez aktivnosti {days} d', 'No activity for {days} d'),
  'nav_review': ('Nedeljni pregled', 'Weekly review'),
  'status_inactive_short': ('Neaktivan', 'Inactive'),
+ 'offline_banner': ('Nema veze. Prikazano je poslednje sačuvano stanje.', 'You are offline. Showing the last saved state.'),
  'nav_more': ('Više', 'More'),
  'review_title': ('Nedeljni pregled', 'Weekly review'),
  'review_last_week': ('Prošla nedelja', 'Last week'),

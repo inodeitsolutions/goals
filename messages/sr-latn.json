@@ -212,6 +212,7 @@
 	"alert_inactive": "Bez aktivnosti {days} d",
 	"nav_review": "Nedeljni pregled",
 	"status_inactive_short": "Neaktivan",
+	"offline_banner": "Nema veze. Prikazano je poslednje sačuvano stanje.",
 	"nav_more": "Više",
 	"review_title": "Nedeljni pregled",
 	"review_last_week": "Prošla nedelja",

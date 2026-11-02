@@ -23,6 +23,19 @@
 	const active = (href: string) =>
 		href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
 
+	let offline = $state(false);
+	$effect(() => {
+		offline = !navigator.onLine;
+		const on = () => (offline = false);
+		const off = () => (offline = true);
+		window.addEventListener('online', on);
+		window.addEventListener('offline', off);
+		return () => {
+			window.removeEventListener('online', on);
+			window.removeEventListener('offline', off);
+		};
+	});
+
 	let moreOpen = $state(false);
 	$effect(() => {
 		void page.url.pathname;
@@ -49,6 +62,15 @@
 			<button class="muted hover:underline" title={data.user.email}>{m.nav_logout()}</button>
 		</form>
 	</header>
+
+	{#if offline}
+		<div
+			class="mb-3 rounded-lg bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+			role="status"
+		>
+			{m.offline_banner()}
+		</div>
+	{/if}
 
 	<main class="flex-1">{@render children()}</main>
 

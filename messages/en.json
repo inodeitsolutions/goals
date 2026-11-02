@@ -212,6 +212,7 @@
 	"alert_inactive": "No activity for {days} d",
 	"nav_review": "Weekly review",
 	"status_inactive_short": "Inactive",
+	"offline_banner": "You are offline. Showing the last saved state.",
 	"nav_more": "More",
 	"review_title": "Weekly review",
 	"review_last_week": "Last week",
