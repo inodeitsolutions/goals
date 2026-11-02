@@ -111,3 +111,10 @@ export function indexByDay(tasks: BoardTask[]): Map<string, BoardTask[]> {
 /** Whole days from `a` to `b` (positive when b is later). */
 export const daysBetween = (a: string, b: string): number =>
 	Math.round((parse(b).getTime() - parse(a).getTime()) / DAY_MS);
+
+/** Start (first day) of the week that ended most recently before `today`. */
+export const previousWeekStart = (today: string, weekStart: 0 | 1): string =>
+	addDays(weekDays(today, weekStart)[0], -7);
+
+/** Normalizes any date to the first day of its week. */
+export const weekStartOf = (date: string, weekStart: 0 | 1): string => weekDays(date, weekStart)[0];

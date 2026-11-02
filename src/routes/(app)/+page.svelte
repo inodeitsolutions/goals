@@ -31,6 +31,16 @@
 	<a class="btn" href="/goals/new">{m.goal_new()}</a>
 </div>
 
+{#if data.reviewDue}
+	<a
+		href="/review"
+		class="card mb-4 flex items-center justify-between gap-2 border-blue-300 bg-blue-50 hover:border-blue-400 dark:border-blue-900 dark:bg-blue-950/40"
+	>
+		<span>{m.review_due_banner()}</span>
+		<span class="font-medium">{m.review_open()} →</span>
+	</a>
+{/if}
+
 {#if data.alerts.length}
 	<section class="card mb-4">
 		<h2 class="mb-2 font-semibold">{m.alerts_title()}</h2>

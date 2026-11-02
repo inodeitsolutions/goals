@@ -43,6 +43,7 @@ export interface PhaseSummary {
 	startDate: string | null;
 	dueDate: string;
 	done: boolean;
+	completedAt: Date | null;
 	status: PhaseStatus;
 }
 
@@ -187,6 +188,7 @@ export async function summarizeGoal(
 				startDate: p.startDate,
 				dueDate: p.dueDate,
 				done: p.completedAt !== null,
+				completedAt: p.completedAt,
 				taskDone,
 				taskTotal: mine.length,
 				status: phaseStatus(

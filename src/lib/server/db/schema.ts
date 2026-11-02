@@ -313,5 +313,5 @@ export const weeklyReviewItems = mysqlTable(
 		snapshot: jsonText<Record<string, unknown>>('snapshot').notNull(),
 		focus: text('focus')
 	},
-	(t) => [index('review_items_review_idx').on(t.reviewId)]
+	(t) => [uniqueIndex('review_items_uq').on(t.reviewId, t.goalId)]
 );
