@@ -1,0 +1,45 @@
+import { eq } from 'drizzle-orm';
+import { hash, verify } from '@node-rs/argon2';
+import { db } from '../db';
+import { users } from '../db/schema';
+import { ensureLocalIntegration } from './integrations';
+
+export type User = typeof users.$inferSelect;
+
+export async function findUserByEmail(email: string): Promise<User | undefined> {
+	const [u] = await db.select().from(users).where(eq(users.email, email.trim().toLowerCase()));
+	return u;
+}
+
+export async function findUserById(id: string): Promise<User | undefined> {
+	const [u] = await db.select().from(users).where(eq(users.id, id));
+	return u;
+}
+
+export async function createUser(input: {
+	email: string;
+	password: string;
+	locale?: string;
+	timezone?: string;
+}): Promise<User> {
+	const passwordHash = await hash(input.password);
+	const email = input.email.trim().toLowerCase();
+	await db.insert(users).values({
+		email,
+		passwordHash,
+		...(input.locale ? { locale: input.locale } : {}),
+		...(input.timezone ? { timezone: input.timezone } : {})
+	});
+	const user = (await findUserByEmail(email))!;
+	await ensureLocalIntegration({ userId: user.id });
+	return user;
+}
+
+export async function verifyPassword(user: User, password: string): Promise<boolean> {
+	return verify(user.passwordHash, password);
+}
+
+export async function countUsers(): Promise<number> {
+	const rows = await db.select({ id: users.id }).from(users).limit(1);
+	return rows.length;
+}

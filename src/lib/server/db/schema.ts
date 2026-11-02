@@ -10,7 +10,7 @@ import {
 	uniqueIndex,
 	varchar
 } from 'drizzle-orm/mysql-core';
-import type { Direction, GoalStatus, GoalType, MetricKind, TaskStatus } from '$lib/core/types';
+import type { Direction, GoalStatus, GoalType, MetricKind, TaskStatus } from '../../core/types';
 import { createdAt, idRef, jsonText, pk, utc } from './columns';
 
 // Every table except `users` carries `user_id` (enforced by a schema test).
