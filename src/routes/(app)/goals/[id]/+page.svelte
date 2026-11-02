@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
+	import PhaseTimeline from '../../../../lib/components/PhaseTimeline.svelte';
 	import TaskBoard from '../../../../lib/components/TaskBoard.svelte';
 	import MetricChart from '../../../../lib/components/MetricChart.svelte';
 	import { fmtDate, fmtDateTime, fmtNumber } from '../../../../lib/format';
@@ -178,6 +179,12 @@
 {#if g.type === 'project'}
 	<section class="mb-6 flex flex-col gap-3">
 		<h2 class="text-lg font-semibold">{m.phases_section()}</h2>
+		<PhaseTimeline
+			phases={s.phases}
+			goalStart={g.startDate}
+			goalDeadline={g.targetDate}
+			today={data.today}
+		/>
 		{#each s.phases as p (p.id)}
 			<div class="card flex flex-wrap items-center justify-between gap-2">
 				<div>

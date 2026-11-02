@@ -202,6 +202,17 @@ M = {
  'task_error_failed': ('Radnja nije uspela.', 'The action failed.'),
  'task_error_unsupported': ('Ovaj izvor ne podržava tu radnju.', 'This source does not support that action.'),
  'task_error_not_found': ('Task ili pravilo nije pronađeno.', 'Task or rule not found.'),
+ 'timeline_title': ('Plan faza', 'Phase plan'),
+ 'timeline_today': ('Danas', 'Today'),
+ 'timeline_deadline': ('Rok cilja', 'Goal deadline'),
+ 'alerts_title': ('Traži pažnju', 'Needs attention'),
+ 'alert_phase_late': ('Faza „{phase}" kasni {days} d', 'Phase "{phase}" is {days} d late'),
+ 'alert_phase_at_risk': ('Faza „{phase}" je u riziku', 'Phase "{phase}" is at risk'),
+ 'alert_phase_soon': ('Faza „{phase}": rok za {days} d', 'Phase "{phase}" due in {days} d'),
+ 'alert_phase_today': ('Faza „{phase}": rok je danas', 'Phase "{phase}" is due today'),
+ 'alert_metric_behind': ('Kasni za rokom: {metrics}', 'Behind schedule: {metrics}'),
+ 'alert_tasks_overdue': ('{n} taskova kasni', '{n} tasks overdue'),
+ 'alert_inactive': ('Bez aktivnosti {days} d', 'No activity for {days} d'),
  'group_bp': ('Krvni pritisak', 'Blood pressure'),
 }
 CAT = {

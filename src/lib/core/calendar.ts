@@ -107,3 +107,7 @@ export function indexByDay(tasks: BoardTask[]): Map<string, BoardTask[]> {
 	for (const list of map.values()) list.sort(byUrgency);
 	return map;
 }
+
+/** Whole days from `a` to `b` (positive when b is later). */
+export const daysBetween = (a: string, b: string): number =>
+	Math.round((parse(b).getTime() - parse(a).getTime()) / DAY_MS);

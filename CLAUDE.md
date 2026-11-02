@@ -43,9 +43,17 @@ SvelteKit 3 (Svelte 5 runes, adapter-node) · TypeScript strict · MariaDB 11.4 
 
 Scheduler (60 s tick, started from `hooks.server.ts` `init`, `SYNC_ENABLED`) -> `findDue` -> `syncIntegration` (also used by the "Sync now" button). Per-integration atomic DB lease (`lease_until`) makes it safe with several replicas. Failures: auth -> `nextSyncAt=null` until a new token; rate limit -> Retry-After; other -> exponential backoff 1 min..6 h with jitter. Tasks are upserted via `external_refs` (idempotent); `services/links.ts` rebuilds `goal_task_links` from link rules (a phase rule wins over a goal rule). Tokens: AES-256-GCM (`crypto.ts`, `ENCRYPTION_KEY`). `TODOIST_BASE_URL` overrides the API base for local fake-server tests.
 
+## Writing back (`services/task-actions.ts`)
+
+`createTaskFromRule` shapes a draft with the rule's `applyToNewTask`, calls `provider.tasks.createTask`, mirrors the result locally (`upsertTasks`) and relinks; a phase rule puts the task in that phase. `completeTask` calls `completeTask` at the provider, then marks the local row (idempotent). Both need `manifest.taskFeatures` and return only safe error codes (`auth | rate_limited | failed | unsupported | not_found`); provider error text is never shown. Drag-to-reschedule is intentionally not implemented.
+
+## Timeline and alerts
+
+`core/timeline.ts` lays phases on a date axis (start = own start, else previous phase deadline, else goal start, else 14 days before). `core/alerts.ts` builds the dashboard "needs attention" list (late / at-risk / soon phases, behind metric goals, overdue tasks, inactivity). Both are pure and tested.
+
 ## Task board
 
-`/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. Read-only. All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Writing back to Todoist (reschedule/complete) is phase 3.
+`/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. Read-only. All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Cards have a complete button when the source supports it.
 
 ## Garmin data
 
@@ -53,4 +61,4 @@ No official API for individuals, so data comes from Garmin Connect CSV exports v
 
 ## Status
 
-Phases 1, 2a (Garmin CSV) and 2b (crypto, sync engine, Todoist read-only, link rules, linked tasks) done. Next: phase 3 (create/complete tasks from the app, phase timeline). See `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).
+Phases 1, 2a (Garmin CSV), 2b (crypto, sync engine, Todoist, link rules) and 3 (create/complete tasks, phase timeline, dashboard alerts) done. Next: phase 4 (weekly review, PWA, auth hardening, export/delete account, TrueNAS deploy). See `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).

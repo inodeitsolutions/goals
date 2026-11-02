@@ -2,7 +2,7 @@
 
 Personal goals tracker (PWA): metric goals, project goals with phases, and ongoing areas. It sits on top of Todoist rather than replacing it. Self-hosted, multi-user data model.
 
-Status: goals, metrics, charts, dashboard, quick entry, Garmin CSV import, Todoist sync (read-only) with goal/phase link rules. Creating tasks from the app, weekly review, PWA and deployment come in later phases.
+Status: goals, metrics, charts, dashboard, quick entry, Garmin CSV import, Todoist sync (read-only) with goal/phase link rules. You can create and complete Todoist tasks from a goal; phases have a timeline and the dashboard flags what is late. Weekly review, PWA and deployment come in later phases.
 
 ## Local development
 
