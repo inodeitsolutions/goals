@@ -24,7 +24,9 @@
 			{#each links as l (l.href)}
 				<a
 					href={l.href}
-					class="rounded-lg px-3 py-1.5 text-sm hover:bg-neutral-200 dark:hover:bg-neutral-800 {active(l.href)
+					class="rounded-lg px-3 py-1.5 text-sm hover:bg-neutral-200 dark:hover:bg-neutral-800 {active(
+						l.href
+					)
 						? 'bg-neutral-200 font-medium dark:bg-neutral-800'
 						: ''}">{l.label}</a
 				>
@@ -41,7 +43,9 @@
 		class="fixed inset-x-0 bottom-0 flex justify-around border-t border-neutral-200 bg-white py-2 sm:hidden dark:border-neutral-800 dark:bg-neutral-900"
 	>
 		{#each links as l (l.href)}
-			<a href={l.href} class="px-2 py-1 text-xs {active(l.href) ? 'font-semibold' : 'text-neutral-500'}"
+			<a
+				href={l.href}
+				class="px-2 py-1 text-xs {active(l.href) ? 'font-semibold' : 'text-neutral-500'}"
 				>{l.label}</a
 			>
 		{/each}

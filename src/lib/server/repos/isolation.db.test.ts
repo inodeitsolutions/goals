@@ -1,6 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createUser } from './users';
-import { addNote, addPhase, createGoal, deleteGoal, getGoal, listGoals, listNotes, listPhases, updateGoal } from './goals';
+import {
+	addNote,
+	addPhase,
+	createGoal,
+	deleteGoal,
+	getGoal,
+	listGoals,
+	listNotes,
+	listPhases,
+	updateGoal
+} from './goals';
 import {
 	addEntry,
 	createCustomMetric,
@@ -54,7 +64,7 @@ describe('user isolation: B never sees or touches A', () => {
 		expect(await listGoalMetrics(B, goalA)).toEqual([]);
 	});
 
-	it("B only has their own local integration", async () => {
+	it('B only has their own local integration', async () => {
 		const mine = await listIntegrations(B);
 		expect(mine.every((i) => i.userId === B.userId)).toBe(true);
 		expect(mine).toHaveLength(1);
@@ -67,16 +77,24 @@ describe('user isolation: B never sees or touches A', () => {
 		expect(still?.title).toBe('A goal');
 
 		await expect(addNote(B, goalA, 'x')).rejects.toBeInstanceOf(NotFoundError);
-		await expect(addPhase(B, goalA, { title: 'x', dueDate: '2026-01-01' })).rejects.toBeInstanceOf(NotFoundError);
-		await expect(addEntry(B, { metricId: metricA, value: 1 })).rejects.toBeInstanceOf(NotFoundError);
+		await expect(addPhase(B, goalA, { title: 'x', dueDate: '2026-01-01' })).rejects.toBeInstanceOf(
+			NotFoundError
+		);
+		await expect(addEntry(B, { metricId: metricA, value: 1 })).rejects.toBeInstanceOf(
+			NotFoundError
+		);
 	});
 
 	it("B cannot attach A's metric to B's goal (or the reverse)", async () => {
 		const goalB = await createGoal(B, { type: 'metric', title: 'B goal' });
 		const metricB = await createCustomMetric(B, { name: 'B metric', unit: 'kg' });
 		const base = { startValue: 1, targetValue: 2, direction: 'up' as const };
-		await expect(linkMetricToGoal(B, { goalId: goalB.id, metricId: metricA, ...base })).rejects.toBeInstanceOf(NotFoundError);
-		await expect(linkMetricToGoal(B, { goalId: goalA, metricId: metricB.id, ...base })).rejects.toBeInstanceOf(NotFoundError);
+		await expect(
+			linkMetricToGoal(B, { goalId: goalB.id, metricId: metricA, ...base })
+		).rejects.toBeInstanceOf(NotFoundError);
+		await expect(
+			linkMetricToGoal(B, { goalId: goalA, metricId: metricB.id, ...base })
+		).rejects.toBeInstanceOf(NotFoundError);
 	});
 
 	it('catalog metrics are per user', async () => {

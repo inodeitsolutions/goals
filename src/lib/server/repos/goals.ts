@@ -25,7 +25,10 @@ export async function createGoal(ctx: UserContext, input: GoalInput): Promise<Go
 }
 
 export async function getGoal(ctx: UserContext, id: string): Promise<Goal | undefined> {
-	const [g] = await db.select().from(goals).where(owned(ctx, goals, eq(goals.id, id)));
+	const [g] = await db
+		.select()
+		.from(goals)
+		.where(owned(ctx, goals, eq(goals.id, id)));
 	return g;
 }
 

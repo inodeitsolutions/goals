@@ -11,12 +11,16 @@
 </script>
 
 <a class="muted hover:underline" href="/metrics">← {m.back()}</a>
-<h1 class="mb-4 text-2xl font-semibold">{metricName(data.metric)} <span class="muted">{data.metric.unit}</span></h1>
+<h1 class="mb-4 text-2xl font-semibold">
+	{metricName(data.metric)} <span class="muted">{data.metric.unit}</span>
+</h1>
 
 {#if hasPoints}
 	<div class="card mb-6">
 		{#key data.series.map((s) => s.metric.id + s.points.length).join()}
-			<MetricChart series={data.series.map((s) => ({ name: metricName(s.metric), points: s.points }))} />
+			<MetricChart
+				series={data.series.map((s) => ({ name: metricName(s.metric), points: s.points }))}
+			/>
 		{/key}
 	</div>
 {/if}
@@ -46,7 +50,9 @@
 		{#each data.entries as e (e.id)}
 			<li class="flex items-center justify-between gap-2 py-2">
 				<div>
-					<span class="tabular-nums">{fmtNumber(e.value, data.metric.decimals)} {data.metric.unit}</span>
+					<span class="tabular-nums"
+						>{fmtNumber(e.value, data.metric.decimals)} {data.metric.unit}</span
+					>
 					<span class="muted ml-2">{fmtDateTime(e.at, data.user.timezone)}</span>
 					{#if e.note}<div class="muted">{e.note}</div>{/if}
 				</div>

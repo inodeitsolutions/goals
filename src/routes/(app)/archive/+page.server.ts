@@ -7,6 +7,11 @@ export const load: PageServerLoad = async ({ locals }) => {
 		listGoals(ctx, { statuses: ['completed'] }),
 		listGoals(ctx, { statuses: ['abandoned'] })
 	]);
-	const slim = (g: (typeof completed)[number]) => ({ id: g.id, title: g.title, type: g.type, closedAt: g.completedAt });
+	const slim = (g: (typeof completed)[number]) => ({
+		id: g.id,
+		title: g.title,
+		type: g.type,
+		closedAt: g.completedAt
+	});
 	return { completed: completed.map(slim), abandoned: abandoned.map(slim) };
 };

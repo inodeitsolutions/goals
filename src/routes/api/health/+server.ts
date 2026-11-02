@@ -1,10 +1,9 @@
 import { json } from '@sveltejs/kit';
-import { sql } from 'drizzle-orm';
-import { db } from '../../../lib/server/db';
+import { pingDb } from '../../../lib/server/repos/users';
 
 export async function GET() {
 	try {
-		await db.execute(sql`SELECT 1`);
+		await pingDb();
 		return json({ status: 'ok' });
 	} catch {
 		return json({ status: 'error' }, { status: 503 });

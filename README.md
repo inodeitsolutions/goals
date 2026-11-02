@@ -1,54 +1,28 @@
-# sv
+# Goals
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+Personal goals tracker (PWA): metric goals, project goals with phases, and ongoing areas. It sits on top of Todoist rather than replacing it. Self-hosted, multi-user data model.
 
-## Creating a project
+Status: Phase 1 (goals, metrics, charts, dashboard, quick entry, integration framework). Sync, Todoist, CSV import, weekly review and deployment come in later phases.
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Local development
 
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
+Requirements: Node 24, pnpm, Docker (OrbStack on macOS).
 
 ```sh
-# recreate this project
-npx sv@1.2.0 create --template minimal --types ts --add prettier eslint vitest="usages:unit" tailwindcss="plugins:none" sveltekit-adapter="adapter:node" paraglide="languageTags:sr-Latn,en+demo:no" --no-download-check --no-install .
+cp .env.example .env              # set ENCRYPTION_KEY: openssl rand -base64 32
+docker compose -f docker-compose.dev.yml up -d db db-test
+pnpm install
+pnpm db:migrate
+pnpm dev                          # http://localhost:5173, create an account on /register
 ```
 
-## Adding features
+Tests: `pnpm test` (no DB), `pnpm test:db` (needs `db-test`), `pnpm test:db:mysql` (`docker compose -f docker-compose.dev.yml --profile mysql up -d db-test-mysql`).
 
-Add features to your project with `sv add`:
+## Configuration
 
-```sh
-npx sv add
-```
+See `.env.example`. Everything is environment based; no personal data lives in the code. Set `REGISTRATION_ENABLED=false` after creating your account.
 
-For example, to add Tailwind CSS:
+## More
 
-```sh
-npx sv add tailwindcss
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
+- `CLAUDE.md`: architecture and conventions
+- `docs/ADDING_AN_INTEGRATION.md`: integration guide

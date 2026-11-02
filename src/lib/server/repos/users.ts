@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { hash, verify } from '@node-rs/argon2';
 import { db } from '../db';
 import { users } from '../db/schema';
@@ -42,4 +42,15 @@ export async function verifyPassword(user: User, password: string): Promise<bool
 export async function countUsers(): Promise<number> {
 	const rows = await db.select({ id: users.id }).from(users).limit(1);
 	return rows.length;
+}
+
+export async function updateUserSettings(
+	ctx: { userId: string },
+	patch: { locale: string; timezone: string; weekStart: number }
+): Promise<void> {
+	await db.update(users).set(patch).where(eq(users.id, ctx.userId));
+}
+
+export async function pingDb(): Promise<void> {
+	await db.execute(sql`SELECT 1`);
 }

@@ -10,7 +10,9 @@
 		s.type === 'metric' ? m.type_metric() : s.type === 'project' ? m.type_project() : m.type_area()
 	);
 	const badge = $derived(
-		{ on_track: 'badge-ok', behind: 'badge-bad', inactive: 'badge-warn', no_data: 'badge-idle' }[s.status]
+		{ on_track: 'badge-ok', behind: 'badge-bad', inactive: 'badge-warn', no_data: 'badge-idle' }[
+			s.status
+		]
 	);
 	const statusLabel = $derived(
 		s.status === 'on_track'
@@ -24,7 +26,10 @@
 	const donePhases = $derived(s.phases.filter((p) => p.done).length);
 </script>
 
-<a href={`/goals/${s.goal.id}`} class="card flex flex-col gap-3 hover:border-neutral-400 dark:hover:border-neutral-600">
+<a
+	href={`/goals/${s.goal.id}`}
+	class="card flex flex-col gap-3 hover:border-neutral-400 dark:hover:border-neutral-600"
+>
 	<div class="flex items-start justify-between gap-2">
 		<div>
 			<div class="muted">{typeLabel}</div>
@@ -35,7 +40,10 @@
 
 	{#if s.progress !== null}
 		<div class="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
-			<div class="h-full bg-neutral-900 dark:bg-neutral-100" style="width:{Math.round(s.progress * 100)}%"></div>
+			<div
+				class="h-full bg-neutral-900 dark:bg-neutral-100"
+				style="width:{Math.round(s.progress * 100)}%"
+			></div>
 		</div>
 	{/if}
 
@@ -44,7 +52,10 @@
 			<div class="flex justify-between gap-2">
 				<span>{metricName(mt.metric)}</span>
 				<span class="tabular-nums">
-					{mt.current === null ? '–' : fmtNumber(mt.current, mt.metric.decimals)} → {fmtNumber(mt.target, mt.metric.decimals)}
+					{mt.current === null ? '–' : fmtNumber(mt.current, mt.metric.decimals)} → {fmtNumber(
+						mt.target,
+						mt.metric.decimals
+					)}
 					{mt.metric.unit}
 				</span>
 			</div>

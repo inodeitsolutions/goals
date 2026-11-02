@@ -6,7 +6,9 @@ import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 // Dev/test read .env into process.env; production gets real environment variables.
-for (const [k, v] of Object.entries(loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), ''))) {
+for (const [k, v] of Object.entries(
+	loadEnv(process.env.NODE_ENV ?? 'development', process.cwd(), '')
+)) {
 	process.env[k] ??= v;
 }
 

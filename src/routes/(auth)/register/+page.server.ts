@@ -17,8 +17,10 @@ export const actions: Actions = {
 		if (!config().REGISTRATION_ENABLED) return fail(403, { disabled: true });
 		const form = await request.formData();
 		const parsed = schema.safeParse({ email: form.get('email'), password: form.get('password') });
-		if (!parsed.success) return fail(400, { weakPassword: true, email: String(form.get('email') ?? '') });
-		if (await findUserByEmail(parsed.data.email)) return fail(400, { exists: true, email: parsed.data.email });
+		if (!parsed.success)
+			return fail(400, { weakPassword: true, email: String(form.get('email') ?? '') });
+		if (await findUserByEmail(parsed.data.email))
+			return fail(400, { exists: true, email: parsed.data.email });
 		const user = await createUser(parsed.data);
 		await startSession(cookies, user);
 		redirect(303, '/');

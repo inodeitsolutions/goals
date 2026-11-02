@@ -28,12 +28,14 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	return {
 		summary,
 		notes,
-		linkable: allMetrics.filter((x) => !linked.has(x.id)).map((x) => ({
-			id: x.id,
-			name: x.name,
-			catalogKey: x.catalogKey,
-			unit: x.unit
-		}))
+		linkable: allMetrics
+			.filter((x) => !linked.has(x.id))
+			.map((x) => ({
+				id: x.id,
+				name: x.name,
+				catalogKey: x.catalogKey,
+				unit: x.unit
+			}))
 	};
 };
 
@@ -42,7 +44,9 @@ const day = z.preprocess((v) => (v === '' || v == null ? null : v), z.iso.date()
 
 export const actions: Actions = {
 	status: async ({ request, locals, params }) => {
-		const s = z.enum(['active', 'completed', 'abandoned']).parse((await request.formData()).get('status'));
+		const s = z
+			.enum(['active', 'completed', 'abandoned'])
+			.parse((await request.formData()).get('status'));
 		await setGoalStatus({ userId: locals.user!.id }, params.id, s);
 		if (s !== 'active') redirect(303, '/archive');
 	},
@@ -64,7 +68,11 @@ export const actions: Actions = {
 	},
 	phaseToggle: async ({ request, locals }) => {
 		const f = await request.formData();
-		await setPhaseCompleted({ userId: locals.user!.id }, String(f.get('id')), f.get('done') === '1');
+		await setPhaseCompleted(
+			{ userId: locals.user!.id },
+			String(f.get('id')),
+			f.get('done') === '1'
+		);
 	},
 	phaseDelete: async ({ request, locals }) => {
 		await deletePhase({ userId: locals.user!.id }, String((await request.formData()).get('id')));

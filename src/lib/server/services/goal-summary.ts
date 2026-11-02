@@ -3,7 +3,13 @@ import { cardStatus, isMetricBehind, phaseStatus } from '../../core/status';
 import { computeTrend } from '../../core/trend';
 import type { CardStatus, GoalType, PhaseStatus } from '../../core/types';
 import { type Goal, latestNoteAt, listPhases } from '../repos/goals';
-import { listEntries, listGoalMetrics, getMetric, type GoalMetric, type Metric } from '../repos/metrics';
+import {
+	listEntries,
+	listGoalMetrics,
+	getMetric,
+	type GoalMetric,
+	type Metric
+} from '../repos/metrics';
 import type { UserContext } from '../repos/scope';
 
 const DAY_MS = 86_400_000;
@@ -61,9 +67,15 @@ async function summarizeMetric(
 ): Promise<{ summary: MetricSummary; lastAt: Date | null } | null> {
 	const metric = await getMetric(ctx, gm.metricId);
 	if (!metric) return null;
-	const entries = await listEntries(ctx, metric.id, { since: new Date(now.getTime() - CHART_DAYS * DAY_MS) });
+	const entries = await listEntries(ctx, metric.id, {
+		since: new Date(now.getTime() - CHART_DAYS * DAY_MS)
+	});
 	const all = entries.map((e) => ({ at: e.measuredAt, value: Number(e.value) }));
-	const spec = { start: Number(gm.startValue), target: Number(gm.targetValue), direction: gm.direction };
+	const spec = {
+		start: Number(gm.startValue),
+		target: Number(gm.targetValue),
+		direction: gm.direction
+	};
 	const latest = all.at(-1) ?? null;
 	const current = latest?.value ?? null;
 	const reached = current !== null && isTargetReached(spec, current);
@@ -101,9 +113,18 @@ async function summarizeMetric(
 	};
 }
 
-export async function summarizeGoal(ctx: UserContext, goal: Goal, now = new Date()): Promise<GoalSummary> {
+export async function summarizeGoal(
+	ctx: UserContext,
+	goal: Goal,
+	now = new Date()
+): Promise<GoalSummary> {
 	const noteAt = await latestNoteAt(ctx, goal.id);
-	const base = { goal, type: goal.type, metrics: [] as MetricSummary[], phases: [] as PhaseSummary[] };
+	const base = {
+		goal,
+		type: goal.type,
+		metrics: [] as MetricSummary[],
+		phases: [] as PhaseSummary[]
+	};
 
 	let progress: number | null = null;
 	let behind = false;
@@ -113,15 +134,20 @@ export async function summarizeGoal(ctx: UserContext, goal: Goal, now = new Date
 
 	if (goal.type === 'metric') {
 		const links = await listGoalMetrics(ctx, goal.id);
-		const parts = (await Promise.all(links.map((l) => summarizeMetric(ctx, l, goal.targetDate, now)))).filter(
-			(p): p is NonNullable<typeof p> => p !== null
-		);
+		const parts = (
+			await Promise.all(links.map((l) => summarizeMetric(ctx, l, goal.targetDate, now)))
+		).filter((p): p is NonNullable<typeof p> => p !== null);
 		base.metrics = parts.map((p) => p.summary);
 		hasData = parts.some((p) => p.summary.current !== null);
-		progress = parts.length ? parts.reduce((a, p) => a + p.summary.progress, 0) / parts.length : null;
+		progress = parts.length
+			? parts.reduce((a, p) => a + p.summary.progress, 0) / parts.length
+			: null;
 		behind = parts.some((p) => p.summary.behind);
 		lastActivity = max([lastActivity, ...parts.map((p) => p.lastAt)]);
-		const dl = parts.map((p) => p.summary.targetDate).filter((d): d is string => !!d).sort();
+		const dl = parts
+			.map((p) => p.summary.targetDate)
+			.filter((d): d is string => !!d)
+			.sort();
 		nextDeadline = dl[0] ?? goal.targetDate;
 	} else if (goal.type === 'project') {
 		const phases = await listPhases(ctx, goal.id);
@@ -146,7 +172,10 @@ export async function summarizeGoal(ctx: UserContext, goal: Goal, now = new Date
 		progress = hasData ? ratioDone(done, phases.length) : null;
 		behind = base.phases.some((p) => p.status === 'late' || p.status === 'at_risk');
 		lastActivity = max([lastActivity, ...phases.map((p) => p.completedAt)]);
-		const open = base.phases.filter((p) => !p.done).map((p) => p.dueDate).sort();
+		const open = base.phases
+			.filter((p) => !p.done)
+			.map((p) => p.dueDate)
+			.sort();
 		nextDeadline = open[0] ?? goal.targetDate;
 	}
 
@@ -162,6 +191,14 @@ export async function summarizeGoal(ctx: UserContext, goal: Goal, now = new Date
 		behind,
 		hasData: effectiveHasData
 	});
-	const idleDays = lastActivity ? Math.floor((now.getTime() - lastActivity.getTime()) / DAY_MS) : null;
-	return { ...base, status, progress, nextDeadline: nextDeadline ? isoDay(parseDay(nextDeadline)) : null, idleDays };
+	const idleDays = lastActivity
+		? Math.floor((now.getTime() - lastActivity.getTime()) / DAY_MS)
+		: null;
+	return {
+		...base,
+		status,
+		progress,
+		nextDeadline: nextDeadline ? isoDay(parseDay(nextDeadline)) : null,
+		idleDays
+	};
 }

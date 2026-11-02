@@ -21,10 +21,15 @@
 {:else}
 	<div class="mb-6 grid gap-3 sm:grid-cols-2">
 		{#each data.metrics as mt (mt.id)}
-			<a href={`/metrics/${mt.id}`} class="card flex items-baseline justify-between gap-2 hover:border-neutral-400 dark:hover:border-neutral-600">
+			<a
+				href={`/metrics/${mt.id}`}
+				class="card flex items-baseline justify-between gap-2 hover:border-neutral-400 dark:hover:border-neutral-600"
+			>
 				<div>
 					<div class="font-medium">{metricName(mt)}</div>
-					{#if mt.latest}<div class="muted">{fmtDateTime(mt.latest.at, data.user.timezone)}</div>{/if}
+					{#if mt.latest}<div class="muted">
+							{fmtDateTime(mt.latest.at, data.user.timezone)}
+						</div>{/if}
 				</div>
 				<div class="text-lg tabular-nums">
 					{mt.latest ? fmtNumber(mt.latest.value, mt.decimals) : '–'}
@@ -38,15 +43,25 @@
 <section class="card max-w-xl">
 	<h2 class="mb-3 font-semibold">{m.metric_new()}</h2>
 	<div class="mb-3 flex gap-2">
-		<button type="button" class={mode === 'catalog' ? 'btn' : 'btn-ghost'} onclick={() => (mode = 'catalog')}>{m.metric_from_catalog()}</button>
-		<button type="button" class={mode === 'custom' ? 'btn' : 'btn-ghost'} onclick={() => (mode = 'custom')}>{m.metric_custom()}</button>
+		<button
+			type="button"
+			class={mode === 'catalog' ? 'btn' : 'btn-ghost'}
+			onclick={() => (mode = 'catalog')}>{m.metric_from_catalog()}</button
+		>
+		<button
+			type="button"
+			class={mode === 'custom' ? 'btn' : 'btn-ghost'}
+			onclick={() => (mode = 'custom')}>{m.metric_custom()}</button
+		>
 	</div>
 
 	{#if mode === 'catalog'}
 		<form method="POST" action="?/catalog" use:enhance class="flex gap-2">
 			<select class="input" name="key" required>
 				{#if data.canAddBp}<option value="group:bp">{m.group_bp()}</option>{/if}
-				{#each data.catalog as c (c.key)}<option value={c.key}>{catalogLabel(c.key)}{c.unit ? ` (${c.unit})` : ''}</option>{/each}
+				{#each data.catalog as c (c.key)}<option value={c.key}
+						>{catalogLabel(c.key)}{c.unit ? ` (${c.unit})` : ''}</option
+					>{/each}
 			</select>
 			<button class="btn shrink-0">{m.add()}</button>
 		</form>

@@ -64,7 +64,9 @@ export const goalPhases = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		goalId: idRef('goal_id').notNull().references(() => goals.id, { onDelete: 'cascade' }),
+		goalId: idRef('goal_id')
+			.notNull()
+			.references(() => goals.id, { onDelete: 'cascade' }),
 		title: varchar('title', { length: 255 }).notNull(),
 		startDate: date('start_date', { mode: 'string' }),
 		dueDate: date('due_date', { mode: 'string' }).notNull(),
@@ -103,8 +105,12 @@ export const goalMetrics = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		goalId: idRef('goal_id').notNull().references(() => goals.id, { onDelete: 'cascade' }),
-		metricId: idRef('metric_id').notNull().references(() => metrics.id, { onDelete: 'cascade' }),
+		goalId: idRef('goal_id')
+			.notNull()
+			.references(() => goals.id, { onDelete: 'cascade' }),
+		metricId: idRef('metric_id')
+			.notNull()
+			.references(() => metrics.id, { onDelete: 'cascade' }),
 		startValue: decimal('start_value', { precision: 14, scale: 4 }).notNull(),
 		targetValue: decimal('target_value', { precision: 14, scale: 4 }).notNull(),
 		direction: varchar('direction', { length: 4 }).$type<Direction>().notNull(),
@@ -133,7 +139,10 @@ export const integrations = mysqlTable(
 		lastError: text('last_error'),
 		createdAt: createdAt()
 	},
-	(t) => [index('integrations_user_idx').on(t.userId), index('integrations_due_idx').on(t.nextSyncAt)]
+	(t) => [
+		index('integrations_user_idx').on(t.userId),
+		index('integrations_due_idx').on(t.nextSyncAt)
+	]
 );
 
 export const metricEntries = mysqlTable(
@@ -141,8 +150,12 @@ export const metricEntries = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		metricId: idRef('metric_id').notNull().references(() => metrics.id, { onDelete: 'cascade' }),
-		integrationId: idRef('integration_id').notNull().references(() => integrations.id, { onDelete: 'cascade' }),
+		metricId: idRef('metric_id')
+			.notNull()
+			.references(() => metrics.id, { onDelete: 'cascade' }),
+		integrationId: idRef('integration_id')
+			.notNull()
+			.references(() => integrations.id, { onDelete: 'cascade' }),
 		measuredAt: utc('measured_at').notNull(),
 		value: decimal('value', { precision: 14, scale: 4 }).notNull(),
 		note: text('note'),
@@ -159,7 +172,9 @@ export const goalNotes = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		goalId: idRef('goal_id').notNull().references(() => goals.id, { onDelete: 'cascade' }),
+		goalId: idRef('goal_id')
+			.notNull()
+			.references(() => goals.id, { onDelete: 'cascade' }),
 		body: text('body').notNull(),
 		createdAt: createdAt()
 	},
@@ -171,7 +186,9 @@ export const syncRuns = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		integrationId: idRef('integration_id').notNull().references(() => integrations.id, { onDelete: 'cascade' }),
+		integrationId: idRef('integration_id')
+			.notNull()
+			.references(() => integrations.id, { onDelete: 'cascade' }),
 		startedAt: utc('started_at').notNull(),
 		finishedAt: utc('finished_at'),
 		status: varchar('status', { length: 16 }).notNull(), // running|ok|error
@@ -186,7 +203,9 @@ export const externalRefs = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		integrationId: idRef('integration_id').notNull().references(() => integrations.id, { onDelete: 'cascade' }),
+		integrationId: idRef('integration_id')
+			.notNull()
+			.references(() => integrations.id, { onDelete: 'cascade' }),
 		entityType: varchar('entity_type', { length: 32 }).notNull(),
 		externalId: varchar('external_id', { length: 191 }).notNull(),
 		internalId: idRef('internal_id').notNull(),
@@ -200,7 +219,9 @@ export const tasks = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		integrationId: idRef('integration_id').notNull().references(() => integrations.id, { onDelete: 'cascade' }),
+		integrationId: idRef('integration_id')
+			.notNull()
+			.references(() => integrations.id, { onDelete: 'cascade' }),
 		title: varchar('title', { length: 1024 }).notNull(),
 		description: text('description'),
 		status: varchar('status', { length: 16 }).$type<TaskStatus>().notNull().default('open'),
@@ -220,7 +241,9 @@ export const externalContainers = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		integrationId: idRef('integration_id').notNull().references(() => integrations.id, { onDelete: 'cascade' }),
+		integrationId: idRef('integration_id')
+			.notNull()
+			.references(() => integrations.id, { onDelete: 'cascade' }),
 		externalId: varchar('external_id', { length: 191 }).notNull(),
 		kind: varchar('kind', { length: 32 }).notNull(), // project|section|label
 		name: varchar('name', { length: 255 }).notNull(),
@@ -234,9 +257,13 @@ export const linkRules = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		goalId: idRef('goal_id').notNull().references(() => goals.id, { onDelete: 'cascade' }),
+		goalId: idRef('goal_id')
+			.notNull()
+			.references(() => goals.id, { onDelete: 'cascade' }),
 		phaseId: idRef('phase_id').references(() => goalPhases.id, { onDelete: 'cascade' }),
-		integrationId: idRef('integration_id').notNull().references(() => integrations.id, { onDelete: 'cascade' }),
+		integrationId: idRef('integration_id')
+			.notNull()
+			.references(() => integrations.id, { onDelete: 'cascade' }),
 		ruleType: varchar('rule_type', { length: 64 }).notNull(),
 		params: jsonText<Record<string, unknown>>('params').notNull()
 	},
@@ -248,9 +275,13 @@ export const goalTaskLinks = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		goalId: idRef('goal_id').notNull().references(() => goals.id, { onDelete: 'cascade' }),
+		goalId: idRef('goal_id')
+			.notNull()
+			.references(() => goals.id, { onDelete: 'cascade' }),
 		phaseId: idRef('phase_id').references(() => goalPhases.id, { onDelete: 'cascade' }),
-		taskId: idRef('task_id').notNull().references(() => tasks.id, { onDelete: 'cascade' }),
+		taskId: idRef('task_id')
+			.notNull()
+			.references(() => tasks.id, { onDelete: 'cascade' }),
 		viaRuleId: idRef('via_rule_id')
 	},
 	(t) => [index('gtl_goal_idx').on(t.goalId), index('gtl_task_idx').on(t.taskId)]
@@ -273,8 +304,12 @@ export const weeklyReviewItems = mysqlTable(
 	{
 		id: pk(),
 		userId: userId(),
-		reviewId: idRef('review_id').notNull().references(() => weeklyReviews.id, { onDelete: 'cascade' }),
-		goalId: idRef('goal_id').notNull().references(() => goals.id, { onDelete: 'cascade' }),
+		reviewId: idRef('review_id')
+			.notNull()
+			.references(() => weeklyReviews.id, { onDelete: 'cascade' }),
+		goalId: idRef('goal_id')
+			.notNull()
+			.references(() => goals.id, { onDelete: 'cascade' }),
 		snapshot: jsonText<Record<string, unknown>>('snapshot').notNull(),
 		focus: text('focus')
 	},

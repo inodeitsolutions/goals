@@ -16,7 +16,10 @@ const label = (key: string, fallback: string) => lookup[catalogMessageKey(key)]?
 export const load: PageServerLoad = async ({ locals }) => {
 	const ctx = { userId: locals.user!.id };
 	const metrics = await listMetrics(ctx);
-	const latest = await latestEntries(ctx, metrics.map((x) => x.id));
+	const latest = await latestEntries(
+		ctx,
+		metrics.map((x) => x.id)
+	);
 	const have = new Set(metrics.map((x) => x.catalogKey));
 	return {
 		metrics: metrics.map((x) => ({
@@ -26,10 +29,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 			unit: x.unit,
 			decimals: x.decimals,
 			groupId: x.groupId,
-			latest: latest.get(x.id) ? { value: Number(latest.get(x.id)!.value), at: latest.get(x.id)!.measuredAt } : null
+			latest: latest.get(x.id)
+				? { value: Number(latest.get(x.id)!.value), at: latest.get(x.id)!.measuredAt }
+				: null
 		})),
 		// `bp` is offered as one combined option that creates all three blood-pressure metrics.
-		catalog: METRIC_CATALOG.filter((c) => !have.has(c.key) && !c.group).map((c) => ({ key: c.key, unit: c.unit })),
+		catalog: METRIC_CATALOG.filter((c) => !have.has(c.key) && !c.group).map((c) => ({
+			key: c.key,
+			unit: c.unit
+		})),
 		canAddBp: !have.has('bp.systolic') || !have.has('bp.diastolic') || !have.has('bp.pulse')
 	};
 };

@@ -1,11 +1,19 @@
 import { fail } from '@sveltejs/kit';
-import { addEntry, latestEntries, listGroups, listMetrics } from '../../../lib/server/repos/metrics';
+import {
+	addEntry,
+	latestEntries,
+	listGroups,
+	listMetrics
+} from '../../../lib/server/repos/metrics';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const ctx = { userId: locals.user!.id };
 	const [metrics, groups] = await Promise.all([listMetrics(ctx), listGroups(ctx)]);
-	const latest = await latestEntries(ctx, metrics.map((x) => x.id));
+	const latest = await latestEntries(
+		ctx,
+		metrics.map((x) => x.id)
+	);
 	const item = (x: (typeof metrics)[number]) => ({
 		id: x.id,
 		name: x.name,
@@ -22,10 +30,15 @@ export const load: PageServerLoad = async ({ locals }) => {
 			group: g.catalogGroup,
 			metrics: metrics.filter((x) => x.groupId === g.id).map(item)
 		})),
-		...metrics.filter((x) => !x.groupId).map((x) => ({ key: `m:${x.id}`, name: null, group: null, metrics: [item(x)] }))
+		...metrics
+			.filter((x) => !x.groupId)
+			.map((x) => ({ key: `m:${x.id}`, name: null, group: null, metrics: [item(x)] }))
 	].filter((t) => t.metrics.length > 0);
 	// Most recently used first, so the thing you log daily is at the top.
-	targets.sort((a, b) => Math.max(...b.metrics.map((x) => x.lastAt)) - Math.max(...a.metrics.map((x) => x.lastAt)));
+	targets.sort(
+		(a, b) =>
+			Math.max(...b.metrics.map((x) => x.lastAt)) - Math.max(...a.metrics.map((x) => x.lastAt))
+	);
 	return { targets };
 };
 

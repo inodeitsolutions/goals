@@ -65,7 +65,10 @@
 						<div class="font-medium">{metricName(mt.metric)}</div>
 						<div class="flex items-center gap-3 text-sm tabular-nums">
 							<span>
-								{mt.current === null ? '–' : fmtNumber(mt.current, mt.metric.decimals)} → {fmtNumber(mt.target, mt.metric.decimals)}
+								{mt.current === null ? '–' : fmtNumber(mt.current, mt.metric.decimals)} → {fmtNumber(
+									mt.target,
+									mt.metric.decimals
+								)}
 								{mt.metric.unit}
 							</span>
 							<span class="muted">{Math.round(mt.progress * 100)}%</span>
@@ -95,7 +98,9 @@
 						/>
 					</div>
 				{/if}
-				<a class="muted mt-2 inline-block underline" href={`/metrics/${group[0].metric.id}`}>{m.entries_title()}</a>
+				<a class="muted mt-2 inline-block underline" href={`/metrics/${group[0].metric.id}`}
+					>{m.entries_title()}</a
+				>
 			</div>
 		{/each}
 

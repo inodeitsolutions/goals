@@ -26,30 +26,46 @@
 		const single = series.length === 1 ? series[0] : null;
 
 		// uPlot wants one shared x axis in seconds; join() aligns series with different timestamps.
-		const tables = series.map((s) => [s.points.map((p) => p.t / 1000), s.points.map((p) => p.v)] as uPlot.AlignedData);
-		const lines: { name: string; color: string; dash?: number[]; width: number }[] = series.map((s, i) => ({
-			name: s.name,
-			color: COLORS[i % COLORS.length],
-			width: 2
-		}));
+		const tables = series.map(
+			(s) => [s.points.map((p) => p.t / 1000), s.points.map((p) => p.v)] as uPlot.AlignedData
+		);
+		const lines: { name: string; color: string; dash?: number[]; width: number }[] = series.map(
+			(s, i) => ({
+				name: s.name,
+				color: COLORS[i % COLORS.length],
+				width: 2
+			})
+		);
 		let extra: uPlot.AlignedData[] = [];
 
 		if (single && single.points.length) {
 			const first = single.points[0].t / 1000;
 			const last = single.points.at(-1)!.t / 1000;
 			if (target !== null) {
-				extra.push([[first, last], [target, target]]);
+				extra.push([
+					[first, last],
+					[target, target]
+				]);
 				lines.push({ name: m.chart_target(), color: '#16a34a', dash: [6, 4], width: 1.5 });
 			}
-			const trend = target !== null
-				? computeTrend(single.points.map((p) => ({ at: new Date(p.t), value: p.v })), target, direction, new Date())
-				: null;
+			const trend =
+				target !== null
+					? computeTrend(
+							single.points.map((p) => ({ at: new Date(p.t), value: p.v })),
+							target,
+							direction,
+							new Date()
+						)
+					: null;
 			if (trend) {
 				const now = Date.now();
 				const end = Math.min(trend.eta?.getTime() ?? now + 14 * 86_400_000, now + 120 * 86_400_000);
 				const start = now - 28 * 86_400_000;
 				const y = (t: number) => trend.fittedNow + trend.slopePerDay * ((t - now) / 86_400_000);
-				extra.push([[start / 1000, end / 1000], [y(start), y(end)]]);
+				extra.push([
+					[start / 1000, end / 1000],
+					[y(start), y(end)]
+				]);
 				lines.push({ name: m.chart_trend(), color: '#9ca3af', dash: [2, 3], width: 1.5 });
 			}
 		}

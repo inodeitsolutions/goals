@@ -28,9 +28,7 @@ describe('isMetricBehind', () => {
 		expect(isMetricBehind({ now, targetDate: deadline, reached: true, trend: null })).toBe(false);
 	});
 	it('true after the deadline', () => {
-		expect(
-			isMetricBehind({ now, targetDate: daysAgo(1), reached: false, trend: null })
-		).toBe(true);
+		expect(isMetricBehind({ now, targetDate: daysAgo(1), reached: false, trend: null })).toBe(true);
 	});
 	it('true when moving away or ETA after deadline', () => {
 		expect(

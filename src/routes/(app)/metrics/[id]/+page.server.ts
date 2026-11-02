@@ -1,6 +1,12 @@
 import { error, fail } from '@sveltejs/kit';
 import { z } from 'zod';
-import { addEntry, deleteEntry, getMetric, listEntries, listMetrics } from '../../../../lib/server/repos/metrics';
+import {
+	addEntry,
+	deleteEntry,
+	getMetric,
+	listEntries,
+	listMetrics
+} from '../../../../lib/server/repos/metrics';
 import { localToUtc } from '../../../../lib/server/time';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -12,18 +18,34 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	if (!metric) error(404);
 	const since = new Date(Date.now() - YEAR_MS);
 	// Metrics in the same group (blood pressure) share one chart.
-	const siblings = metric.groupId ? (await listMetrics(ctx)).filter((x) => x.groupId === metric.groupId) : [metric];
+	const siblings = metric.groupId
+		? (await listMetrics(ctx)).filter((x) => x.groupId === metric.groupId)
+		: [metric];
 	const series = await Promise.all(
 		siblings.map(async (x) => ({
 			metric: { id: x.id, name: x.name, catalogKey: x.catalogKey },
-			points: (await listEntries(ctx, x.id, { since })).map((e) => ({ t: e.measuredAt.getTime(), v: Number(e.value) }))
+			points: (await listEntries(ctx, x.id, { since })).map((e) => ({
+				t: e.measuredAt.getTime(),
+				v: Number(e.value)
+			}))
 		}))
 	);
 	const entries = (await listEntries(ctx, metric.id)).reverse().slice(0, 200);
 	return {
-		metric: { id: metric.id, name: metric.name, catalogKey: metric.catalogKey, unit: metric.unit, decimals: metric.decimals },
+		metric: {
+			id: metric.id,
+			name: metric.name,
+			catalogKey: metric.catalogKey,
+			unit: metric.unit,
+			decimals: metric.decimals
+		},
 		series,
-		entries: entries.map((e) => ({ id: e.id, value: Number(e.value), at: e.measuredAt, note: e.note }))
+		entries: entries.map((e) => ({
+			id: e.id,
+			value: Number(e.value),
+			at: e.measuredAt,
+			note: e.note
+		}))
 	};
 };
 
@@ -43,7 +65,12 @@ export const actions: Actions = {
 		try {
 			await addEntry(
 				{ userId: locals.user!.id },
-				{ metricId: params.id, value: parsed.data.value, note: parsed.data.note || null, measuredAt }
+				{
+					metricId: params.id,
+					value: parsed.data.value,
+					note: parsed.data.note || null,
+					measuredAt
+				}
 			);
 		} catch {
 			return fail(400, { invalid: true });

@@ -1,0 +1,44 @@
+# Goals
+
+Personal goals tracker (PWA) that sits on top of Todoist; tasks stay in the external service, goals/phases/metrics live here. Self-hosted (TrueNAS SCALE, Docker), single user today, built multi-user so it can become a product.
+
+## Stack
+
+SvelteKit 3 (Svelte 5 runes, adapter-node) · TypeScript strict · MariaDB 11.4 (MySQL 8.4 compatible) via Drizzle ORM + mysql2 · Zod · Tailwind v4 · uPlot · Paraglide i18n (`sr-latn` base, `en`) · Vitest · pnpm.
+
+## Commands
+
+- `docker compose -f docker-compose.dev.yml up -d` start dev (3306) and test (3307) MariaDB
+- `pnpm db:migrate` apply migrations to `DATABASE_URL`; `pnpm db:generate` after editing `schema.ts`
+- `pnpm dev` / `pnpm build`
+- `pnpm check` (compiles i18n, then svelte-check) · `pnpm lint` · `pnpm format`
+- `pnpm test` unit tests (no DB) · `pnpm test:db` integration tests on MariaDB · `pnpm test:db:mysql` same on MySQL 8.4 (`--profile mysql`)
+- `python3 scripts/gen-messages.py` regenerates `messages/*.json` (single source of UI strings; never edit the JSON by hand)
+
+## Architecture (the rules that matter)
+
+- `src/lib/core/`: pure domain (progress, trend, status, metric catalog). No DB, no Svelte, no provider knowledge. All calculation logic lives here and is unit-tested.
+- `src/lib/server/repos/`: the ONLY code allowed to query the DB. Every function takes a `UserContext` and builds filters with `owned(ctx, table)` / `withOwner(ctx, values)` (`scope.ts`). Foreign ids from forms must be verified as owned before use (see `linkMetricToGoal`). ESLint blocks DB imports from routes/components. Isolation test: `repos/isolation.db.test.ts`.
+- `src/lib/server/services/`: combine repos + core into view models (`goal-summary.ts`).
+- `src/lib/server/integrations/`: plugin system. `sdk.ts` (interfaces by capability), `registry.ts` (single registration point), one folder per integration. The core must never contain a provider id (`architecture.test.ts` greps for it). See `docs/ADDING_AN_INTEGRATION.md`.
+- Manual entries use the built-in `local` integration so manual and synced data share one flow.
+- Metrics belong to the user, goals link to them via `goal_metrics` (start/target/direction/deadline). Blood pressure = 2-3 metrics in one `metric_groups` row.
+
+## Database conventions (must work on MariaDB and MySQL)
+
+- InnoDB, utf8mb4 / utf8mb4_unicode_ci (set on the DB server; a test checks every table).
+- IDs: ULID `CHAR(26)` generated in the app. Instants: `DATETIME(3)` in UTC. Dates: `DATE` as `YYYY-MM-DD` strings. Values: `DECIMAL(14,4)` kept as strings.
+- No JSON column type (use `jsonText`), no `RETURNING`, no sequences. Upsert via `ON DUPLICATE KEY UPDATE`. `$returningId()` is fine.
+- Every table except `users` has `user_id` (FK cascade); a test enforces it.
+- Health metrics are sensitive: never log their values; tokens are encrypted at rest (AES-256-GCM, key from env).
+
+## Conventions
+
+- English for code, comments, docs, commits (Conventional Commits). UI strings only via Paraglide messages (`m.some_key()`), both languages.
+- Imports: SvelteKit 3 has no `$lib`/`$env`. Use relative imports for app code; `#lib/paraglide/...` for generated i18n. Config comes from `process.env` through `src/lib/server/config.ts` (zod); `vite.config.ts` loads `.env` for dev/test.
+- Don't add features that were not requested; keep it simple.
+- Paraglide's inlang plugins load from jsDelivr at compile time, so a build needs internet.
+
+## Status
+
+Phase 1 (MVP) in progress, see `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).

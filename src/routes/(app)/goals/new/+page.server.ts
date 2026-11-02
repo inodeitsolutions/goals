@@ -4,7 +4,10 @@ import { createGoal } from '../../../../lib/server/repos/goals';
 import type { Actions } from './$types';
 
 const day = z.preprocess((v) => (v === '' || v == null ? null : v), z.iso.date().nullable());
-const text = z.preprocess((v) => (v === '' || v == null ? null : String(v).trim()), z.string().nullable());
+const text = z.preprocess(
+	(v) => (v === '' || v == null ? null : String(v).trim()),
+	z.string().nullable()
+);
 
 const goalSchema = z.object({
 	type: z.enum(['metric', 'project', 'area']),

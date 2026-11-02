@@ -22,7 +22,10 @@ export interface CustomMetricInput {
 }
 
 export async function getMetric(ctx: UserContext, id: string): Promise<Metric | undefined> {
-	const [m] = await db.select().from(metrics).where(owned(ctx, metrics, eq(metrics.id, id)));
+	const [m] = await db
+		.select()
+		.from(metrics)
+		.where(owned(ctx, metrics, eq(metrics.id, id)));
 	return m;
 }
 
@@ -73,9 +76,7 @@ export async function ensureCatalogMetric(
 		else {
 			const [res] = await db
 				.insert(metricGroups)
-				.values(
-					withOwner(ctx, { catalogGroup: entry.group, name: names.group ?? entry.group })
-				)
+				.values(withOwner(ctx, { catalogGroup: entry.group, name: names.group ?? entry.group }))
 				.$returningId();
 			groupId = res.id;
 		}
@@ -148,7 +149,10 @@ export async function latestEntry(ctx: UserContext, metricId: string): Promise<E
 	return e;
 }
 
-export async function latestEntries(ctx: UserContext, metricIds: string[]): Promise<Map<string, Entry>> {
+export async function latestEntries(
+	ctx: UserContext,
+	metricIds: string[]
+): Promise<Map<string, Entry>> {
 	const out = new Map<string, Entry>();
 	for (const id of metricIds) {
 		const e = await latestEntry(ctx, id);
@@ -160,10 +164,16 @@ export async function latestEntries(ctx: UserContext, metricIds: string[]): Prom
 // --- goal <-> metric ---
 
 export async function listGoalMetrics(ctx: UserContext, goalId: string): Promise<GoalMetric[]> {
-	return db.select().from(goalMetrics).where(owned(ctx, goalMetrics, eq(goalMetrics.goalId, goalId)));
+	return db
+		.select()
+		.from(goalMetrics)
+		.where(owned(ctx, goalMetrics, eq(goalMetrics.goalId, goalId)));
 }
 
-export async function listGoalMetricsFor(ctx: UserContext, goalIds: string[]): Promise<GoalMetric[]> {
+export async function listGoalMetricsFor(
+	ctx: UserContext,
+	goalIds: string[]
+): Promise<GoalMetric[]> {
 	if (goalIds.length === 0) return [];
 	return db
 		.select()

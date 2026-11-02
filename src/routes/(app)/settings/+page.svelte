@@ -22,14 +22,21 @@
 		} catch {
 			/* storage unavailable */
 		}
-		const dark = value === 'dark' || (value === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+		const dark =
+			value === 'dark' || (value === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
 		document.documentElement.classList.toggle('dark', dark);
 	}
 </script>
 
 <h1 class="mb-4 text-2xl font-semibold">{m.settings_title()}</h1>
 
-<form method="POST" use:enhance={() => async ({ update }) => update({ reset: false })} class="card flex max-w-md flex-col gap-4">
+<form
+	method="POST"
+	use:enhance={() =>
+		async ({ update }) =>
+			update({ reset: false })}
+	class="card flex max-w-md flex-col gap-4"
+>
 	<div>
 		<label class="label" for="locale">{m.language()}</label>
 		<select class="input" id="locale" name="locale" value={data.user.locale}>
@@ -60,7 +67,9 @@
 	<div class="label">{m.theme()}</div>
 	<div class="flex gap-2">
 		{#each [['auto', m.theme_auto()], ['light', m.theme_light()], ['dark', m.theme_dark()]] as [v, label] (v)}
-			<button type="button" class={theme === v ? 'btn' : 'btn-ghost'} onclick={() => setTheme(v)}>{label}</button>
+			<button type="button" class={theme === v ? 'btn' : 'btn-ghost'} onclick={() => setTheme(v)}
+				>{label}</button
+			>
 		{/each}
 	</div>
 </div>

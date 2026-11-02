@@ -33,11 +33,20 @@
 
 	<div>
 		<label class="label" for="title">{m.goal_title()}</label>
-		<input class="input" id="title" name="title" required maxlength="255" value={form?.values?.title ?? ''} />
+		<input
+			class="input"
+			id="title"
+			name="title"
+			required
+			maxlength="255"
+			value={form?.values?.title ?? ''}
+		/>
 	</div>
 	<div>
 		<label class="label" for="description">{m.goal_description()}</label>
-		<textarea class="input" id="description" name="description" rows="2">{form?.values?.description ?? ''}</textarea>
+		<textarea class="input" id="description" name="description" rows="2"
+			>{form?.values?.description ?? ''}</textarea
+		>
 	</div>
 	<div>
 		<label class="label" for="why">{m.goal_why()}</label>
@@ -57,7 +66,15 @@
 	{/if}
 	<div>
 		<label class="label" for="inactivityDays">{m.goal_inactivity_days()}</label>
-		<input class="input" id="inactivityDays" name="inactivityDays" type="number" min="1" max="365" value="7" />
+		<input
+			class="input"
+			id="inactivityDays"
+			name="inactivityDays"
+			type="number"
+			min="1"
+			max="365"
+			value="7"
+		/>
 	</div>
 
 	<div class="flex gap-2">

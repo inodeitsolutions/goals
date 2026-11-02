@@ -53,7 +53,13 @@ export async function validateSession(
 		renewedUntil = new Date(Date.now() + SESSION_DAYS * DAY_MS);
 		await db.update(sessions).set({ expiresAt: renewedUntil }).where(eq(sessions.id, id));
 	}
-	const { expiresAt: _expiresAt, ...user } = row;
+	const user: SessionUser = {
+		id: row.id,
+		email: row.email,
+		locale: row.locale,
+		timezone: row.timezone,
+		weekStart: row.weekStart
+	};
 	return { user, renewedUntil };
 }
 

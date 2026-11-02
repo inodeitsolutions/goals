@@ -10,11 +10,27 @@
 	<form method="POST" class="card flex flex-col gap-3">
 		<div>
 			<label class="label" for="email">{m.email()}</label>
-			<input class="input" id="email" name="email" type="email" autocomplete="email" required value={form?.email ?? ''} />
+			<input
+				class="input"
+				id="email"
+				name="email"
+				type="email"
+				autocomplete="email"
+				required
+				value={form?.email ?? ''}
+			/>
 		</div>
 		<div>
 			<label class="label" for="password">{m.password()}</label>
-			<input class="input" id="password" name="password" type="password" autocomplete="new-password" minlength="10" required />
+			<input
+				class="input"
+				id="password"
+				name="password"
+				type="password"
+				autocomplete="new-password"
+				minlength="10"
+				required
+			/>
 		</div>
 		{#if form?.exists}<p class="text-sm text-red-600">{m.register_error_exists()}</p>{/if}
 		{#if form?.weakPassword}<p class="text-sm text-red-600">{m.register_error_password()}</p>{/if}
