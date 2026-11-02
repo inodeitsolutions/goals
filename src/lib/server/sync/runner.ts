@@ -1,7 +1,5 @@
-import { decryptJson } from '../crypto';
-import { getModule } from '../integrations/registry';
 import { ProviderAuthError, ProviderRateLimitError } from '../integrations/sdk';
-import { getIntegration, recordSyncRun, setSyncState } from '../repos/integrations';
+import { recordSyncRun, setSyncState } from '../repos/integrations';
 import type { UserContext } from '../repos/scope';
 import {
 	deleteContainers,
@@ -10,8 +8,8 @@ import {
 	upsertContainers,
 	upsertTasks
 } from '../repos/tasks';
-import { findUserById } from '../repos/users';
 import { rebuildLinks } from '../services/links';
+import { openProvider } from '../services/provider';
 import { backoffMs } from './backoff';
 import { acquireLease, releaseLease } from './lease';
 
@@ -31,19 +29,9 @@ export async function syncIntegration(
 	if (!(await acquireLease(ctx.userId, integrationId))) return 'busy';
 	const startedAt = new Date();
 	try {
-		const integration = await getIntegration(ctx, integrationId);
-		const mod = integration && getModule(integration.providerId);
-		if (!integration || !mod) return 'unsupported';
-
-		const user = await findUserById(ctx.userId);
-		const credentials = integration.credentialsEnc
-			? decryptJson<Record<string, string>>(integration.credentialsEnc)
-			: null;
-		const provider = mod.createProvider({
-			config: integration.config,
-			credentials,
-			timezone: user?.timezone ?? 'UTC'
-		});
+		const opened = await openProvider(ctx, integrationId);
+		if (!opened) return 'unsupported';
+		const { integration, provider } = opened;
 		if (!provider.tasks) return 'unsupported';
 
 		try {

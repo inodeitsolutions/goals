@@ -74,7 +74,7 @@ export const todoist: IntegrationModule = {
 		capabilities: ['tasks'],
 		auth: { type: 'api_token' },
 		configSchema: z.object({}),
-		taskFeatures: { create: false, complete: false }, // enabled in phase 3
+		taskFeatures: { create: true, complete: true },
 		ruleTypes: [projectRule, sectionRule, labelRule, taskRule]
 	},
 
@@ -121,6 +121,48 @@ export const todoist: IntegrationModule = {
 						fullSnapshot: full,
 						nextCursor: res.sync_token
 					};
+				},
+
+				createTask: async (draft) => {
+					need();
+					const project = draft.containerIds
+						.find((c) => c.startsWith('project:'))
+						?.slice('project:'.length);
+					const section = draft.containerIds
+						.find((c) => c.startsWith('section:'))
+						?.slice('section:'.length);
+					let projectId = project;
+					if (section && !project) {
+						// A section-only target: Todoist wants the project too, so look it up.
+						const sec = await client.request<{ project_id?: string }>(
+							'GET',
+							`/sections/${encodeURIComponent(section)}`
+						);
+						projectId = sec.project_id;
+					}
+					const created = await client.request<TdItem>('POST', '/tasks', {
+						body: {
+							content: draft.title,
+							description: draft.description,
+							project_id: projectId,
+							section_id: section,
+							labels: draft.tags.length ? draft.tags : undefined,
+							priority: draft.priority,
+							due_date: draft.dueDate ?? undefined
+						}
+					});
+					const mapped = mapItem(created);
+					// Keep what we asked for even if the response is sparse, so the rule still matches.
+					return {
+						...mapped,
+						containerIds: [...new Set([...mapped.containerIds, ...draft.containerIds])],
+						tags: [...new Set([...mapped.tags, ...draft.tags])]
+					};
+				},
+
+				completeTask: async (externalId) => {
+					need();
+					await client.request('POST', `/tasks/${encodeURIComponent(externalId)}/close`);
 				}
 			}
 		};

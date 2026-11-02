@@ -431,3 +431,39 @@ export async function listLinkedTasks(
 		);
 	return rows;
 }
+
+export async function getRule(ctx: UserContext, ruleId: string): Promise<LinkRule | undefined> {
+	const [r] = await db
+		.select()
+		.from(linkRules)
+		.where(owned(ctx, linkRules, eq(linkRules.id, ruleId)));
+	return r;
+}
+
+/** A live task together with the provider's own id for it. */
+export async function getTaskWithRef(
+	ctx: UserContext,
+	taskId: string
+): Promise<{ task: TaskRow; externalId: string } | undefined> {
+	const [row] = await db
+		.select({ task: tasks, externalId: externalRefs.externalId })
+		.from(tasks)
+		.innerJoin(
+			externalRefs,
+			and(eq(externalRefs.internalId, tasks.id), eq(externalRefs.entityType, TASK_REF))
+		)
+		.where(owned(ctx, tasks, and(eq(tasks.id, taskId), isNull(tasks.deletedAt))));
+	return row;
+}
+
+/** Local mirror of a completion we just performed at the provider (the next sync confirms it). */
+export async function markTaskCompleted(
+	ctx: UserContext,
+	taskId: string,
+	at = new Date()
+): Promise<void> {
+	await db
+		.update(tasks)
+		.set({ status: 'completed', completedAt: at })
+		.where(owned(ctx, tasks, eq(tasks.id, taskId)));
+}

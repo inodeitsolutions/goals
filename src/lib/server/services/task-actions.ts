@@ -1,0 +1,87 @@
+import { ProviderAuthError, ProviderRateLimitError, type TaskDraft } from '../integrations/sdk';
+import { getGoal } from '../repos/goals';
+import type { UserContext } from '../repos/scope';
+import { getRule, getTaskWithRef, markTaskCompleted, upsertTasks } from '../repos/tasks';
+import { rebuildLinks } from './links';
+import { openProvider } from './provider';
+
+export type ActionError = 'not_found' | 'unsupported' | 'auth' | 'rate_limited' | 'failed';
+export type ActionResult = { ok: true } | { ok: false; error: ActionError };
+
+const fail = (error: ActionError): ActionResult => ({ ok: false, error });
+
+function classify(e: unknown): ActionError {
+	if (e instanceof ProviderAuthError) return 'auth';
+	if (e instanceof ProviderRateLimitError) return 'rate_limited';
+	return 'failed'; // details are deliberately dropped: provider errors can carry task data
+}
+
+export interface NewTaskInput {
+	ruleId: string;
+	title: string;
+	description?: string;
+	dueDate?: string | null;
+	priority?: 1 | 2 | 3 | 4;
+}
+
+/**
+ * Creates a task at the provider, shaped by one of the goal's link rules so it lands where that
+ * rule looks (project/label/...), then mirrors it locally and relinks. Source of truth stays the
+ * provider; the next sync returns the same task and is a no-op thanks to external_refs.
+ */
+export async function createTaskFromRule(
+	ctx: UserContext,
+	input: NewTaskInput
+): Promise<ActionResult> {
+	const rule = await getRule(ctx, input.ruleId);
+	if (!rule || !(await getGoal(ctx, rule.goalId))) return fail('not_found');
+	const opened = await openProvider(ctx, rule.integrationId);
+	if (!opened) return fail('not_found');
+
+	const def = opened.mod.manifest.ruleTypes.find((r) => r.id === rule.ruleType);
+	const params = def?.paramsSchema.safeParse(rule.params);
+	const create = opened.provider.tasks?.createTask;
+	if (
+		!def?.applyToNewTask ||
+		!params?.success ||
+		!create ||
+		!opened.mod.manifest.taskFeatures?.create
+	)
+		return fail('unsupported');
+
+	const draft: TaskDraft = def.applyToNewTask(params.data, {
+		title: input.title,
+		description: input.description,
+		dueDate: input.dueDate ?? null,
+		priority: input.priority,
+		containerIds: [],
+		tags: []
+	});
+	try {
+		const created = await create.call(opened.provider.tasks, draft);
+		await upsertTasks(ctx, opened.integration.id, [created]);
+		await rebuildLinks(ctx, opened.integration.id);
+		return { ok: true };
+	} catch (e) {
+		return fail(classify(e));
+	}
+}
+
+/** Completes a task at the provider and mirrors it locally. Idempotent. */
+export async function completeTask(ctx: UserContext, taskId: string): Promise<ActionResult> {
+	const found = await getTaskWithRef(ctx, taskId);
+	if (!found) return fail('not_found');
+	if (found.task.status === 'completed') return { ok: true };
+
+	const opened = await openProvider(ctx, found.task.integrationId);
+	const complete = opened?.provider.tasks?.completeTask;
+	if (!opened || !complete || !opened.mod.manifest.taskFeatures?.complete)
+		return fail('unsupported');
+	try {
+		await complete.call(opened.provider.tasks, found.externalId);
+		await markTaskCompleted(ctx, taskId);
+		return { ok: true };
+	} catch (e) {
+		return fail(classify(e));
+	}
+}

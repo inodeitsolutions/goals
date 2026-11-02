@@ -44,6 +44,7 @@ SvelteKit 3 (Svelte 5 runes, adapter-node) · TypeScript strict · MariaDB 11.4 
 Scheduler (60 s tick, started from `hooks.server.ts` `init`, `SYNC_ENABLED`) -> `findDue` -> `syncIntegration` (also used by the "Sync now" button). Per-integration atomic DB lease (`lease_until`) makes it safe with several replicas. Failures: auth -> `nextSyncAt=null` until a new token; rate limit -> Retry-After; other -> exponential backoff 1 min..6 h with jitter. Tasks are upserted via `external_refs` (idempotent); `services/links.ts` rebuilds `goal_task_links` from link rules (a phase rule wins over a goal rule). Tokens: AES-256-GCM (`crypto.ts`, `ENCRYPTION_KEY`). `TODOIST_BASE_URL` overrides the API base for local fake-server tests.
 
 ## Task board
+
 `/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. Read-only. All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Writing back to Todoist (reschedule/complete) is phase 3.
 
 ## Garmin data

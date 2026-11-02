@@ -219,3 +219,113 @@ describe('todoist rule types', () => {
 		expect(rule('label').match(task(withLabel), { label: 'goal-exam' })).toBe(true);
 	});
 });
+
+describe('todoist writes', () => {
+	const draft = (
+		over: Partial<{
+			title: string;
+			containerIds: string[];
+			tags: string[];
+			priority: 1 | 2 | 3 | 4;
+			dueDate: string;
+		}> = {}
+	) => ({
+		title: 'Learn chapter 3',
+		containerIds: ['project:p1'],
+		tags: ['goal-exam'],
+		priority: 3 as const,
+		dueDate: '2026-11-10',
+		...over
+	});
+
+	it('creates a task in the rule project with labels, priority and due date', async () => {
+		let body: Record<string, unknown> = {};
+		server.use(
+			http.post(`${TODOIST_BASE}/tasks`, async ({ request }) => {
+				expect(request.headers.get('Authorization')).toBe('Bearer tok');
+				body = (await request.json()) as Record<string, unknown>;
+				return HttpResponse.json({
+					id: '77',
+					content: 'Learn chapter 3',
+					project_id: 'p1',
+					labels: ['goal-exam'],
+					priority: 3,
+					due: { date: '2026-11-10' }
+				});
+			})
+		);
+		const t = await provider().tasks!.createTask!(draft());
+		expect(body).toEqual({
+			content: 'Learn chapter 3',
+			project_id: 'p1',
+			labels: ['goal-exam'],
+			priority: 3,
+			due_date: '2026-11-10'
+		});
+		expect(t).toMatchObject({
+			externalId: '77',
+			status: 'open',
+			dueDate: '2026-11-10',
+			containerIds: ['project:p1'],
+			tags: ['goal-exam']
+		});
+	});
+
+	it('a section-only target looks up the section project first', async () => {
+		let body: Record<string, unknown> = {};
+		server.use(
+			http.get(`${TODOIST_BASE}/sections/s1`, () =>
+				HttpResponse.json({ id: 's1', project_id: 'p9' })
+			),
+			http.post(`${TODOIST_BASE}/tasks`, async ({ request }) => {
+				body = (await request.json()) as Record<string, unknown>;
+				return HttpResponse.json({ id: '78', content: 'x', project_id: 'p9', section_id: 's1' });
+			})
+		);
+		const t = await provider().tasks!.createTask!(
+			draft({ containerIds: ['section:s1'], tags: [] })
+		);
+		expect(body).toMatchObject({ project_id: 'p9', section_id: 's1' });
+		expect(body).not.toHaveProperty('labels');
+		expect(t.containerIds).toEqual(expect.arrayContaining(['project:p9', 'section:s1']));
+	});
+
+	it('keeps the requested container/labels when the response omits them', async () => {
+		server.use(
+			http.post(`${TODOIST_BASE}/tasks`, () => HttpResponse.json({ id: '79', content: 'x' }))
+		);
+		const t = await provider().tasks!.createTask!(draft());
+		expect(t.containerIds).toEqual(['project:p1']);
+		expect(t.tags).toEqual(['goal-exam']);
+	});
+
+	it('completes a task via /close (empty 204 response)', async () => {
+		let hit = '';
+		server.use(
+			http.post(`${TODOIST_BASE}/tasks/:id/close`, ({ params }) => {
+				hit = String(params.id);
+				return new HttpResponse(null, { status: 204 });
+			})
+		);
+		await expect(provider().tasks!.completeTask!('123')).resolves.toBeUndefined();
+		expect(hit).toBe('123');
+	});
+
+	it('write errors map like reads (401 auth, 429 rate limit)', async () => {
+		server.use(http.post(`${TODOIST_BASE}/tasks`, () => new HttpResponse(null, { status: 401 })));
+		await expect(provider().tasks!.createTask!(draft())).rejects.toBeInstanceOf(ProviderAuthError);
+		server.use(
+			http.post(
+				`${TODOIST_BASE}/tasks/:id/close`,
+				() => new HttpResponse(null, { status: 429, headers: { 'Retry-After': '3' } })
+			)
+		);
+		await expect(provider().tasks!.completeTask!('1')).rejects.toBeInstanceOf(
+			ProviderRateLimitError
+		);
+	});
+
+	it('advertises create + complete', () => {
+		expect(todoist.manifest.taskFeatures).toEqual({ create: true, complete: true });
+	});
+});
