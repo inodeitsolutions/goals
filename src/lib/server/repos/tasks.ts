@@ -1,10 +1,11 @@
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, or } from 'drizzle-orm';
 import { db } from '../db';
 import {
 	externalContainers,
 	externalRefs,
 	goalPhases,
 	goalTaskLinks,
+	goals,
 	linkRules,
 	tasks
 } from '../db/schema';
@@ -392,4 +393,41 @@ export async function replaceLinks(
 				.values(links.slice(i, i + CHUNK).map((l) => withOwner(ctx, l)));
 		}
 	});
+}
+
+export interface LinkedTaskRow {
+	task: TaskRow;
+	goalId: string;
+	goalTitle: string;
+	phaseTitle: string | null;
+}
+
+/**
+ * Tasks linked to goals, one row per (task, goal). Without `goalId` only ACTIVE goals count;
+ * completed tasks older than `completedSince` are left out to keep the payload bounded.
+ */
+export async function listLinkedTasks(
+	ctx: UserContext,
+	opts: { goalId?: string; completedSince: Date }
+): Promise<LinkedTaskRow[]> {
+	const rows = await db
+		.select({
+			task: tasks,
+			goalId: goals.id,
+			goalTitle: goals.title,
+			phaseTitle: goalPhases.title
+		})
+		.from(goalTaskLinks)
+		.innerJoin(tasks, eq(tasks.id, goalTaskLinks.taskId))
+		.innerJoin(goals, eq(goals.id, goalTaskLinks.goalId))
+		.leftJoin(goalPhases, eq(goalPhases.id, goalTaskLinks.phaseId))
+		.where(
+			and(
+				owned(ctx, goalTaskLinks),
+				isNull(tasks.deletedAt),
+				opts.goalId ? eq(goals.id, opts.goalId) : eq(goals.status, 'active'),
+				or(eq(tasks.status, 'open'), gte(tasks.completedAt, opts.completedSince))
+			)
+		);
+	return rows;
 }

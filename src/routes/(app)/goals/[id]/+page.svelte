@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
+	import TaskBoard from '../../../../lib/components/TaskBoard.svelte';
 	import MetricChart from '../../../../lib/components/MetricChart.svelte';
 	import { fmtDate, fmtDateTime, fmtNumber } from '../../../../lib/format';
 	import { metricName } from '../../../../lib/metric-labels';
@@ -30,6 +31,7 @@
 	const ruleKind = (id: string) => kindLookup[`rule_kind_${id}`]?.() ?? id;
 
 	// Rule form state: pick account -> rule type -> value (container or task).
+	let taskView = $state<'list' | 'board'>('list');
 	let ruleAccountId = $state('');
 	let ruleTypeId = $state('');
 	const account = $derived(
@@ -209,45 +211,63 @@
 {/if}
 
 <section class="mb-6 flex flex-col gap-3">
-	<h2 class="text-lg font-semibold">{m.tasks_section()}</h2>
+	<div class="flex items-center justify-between gap-2">
+		<h2 class="text-lg font-semibold">{m.tasks_section()}</h2>
+		<div class="flex gap-1">
+			<button
+				type="button"
+				class={taskView === 'list' ? 'btn' : 'btn-ghost'}
+				onclick={() => (taskView = 'list')}>{m.goal_view_list()}</button
+			>
+			<button
+				type="button"
+				class={taskView === 'board' ? 'btn' : 'btn-ghost'}
+				onclick={() => (taskView = 'board')}>{m.goal_view_board()}</button
+			>
+		</div>
+	</div>
 
-	{#if s.openTasks.length + s.completedTasks.length === 0}
-		<p class="muted">{m.tasks_none()}</p>
-	{/if}
-	{#if s.openTasks.length}
-		<h3 class="muted mt-1">{m.tasks_open()} ({s.openTasks.length})</h3>
-		<ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
-			{#each s.openTasks as t (t.id)}
-				<li class="flex items-center justify-between gap-2 py-2">
-					<div>
-						{#if t.url}<a
-								class="hover:underline"
-								href={t.url}
-								target="_blank"
-								rel="noopener noreferrer">{t.title}</a
-							>{:else}{t.title}{/if}
-						{#if t.phaseId}<span class="muted ml-2">{phaseName(t.phaseId)}</span>{/if}
-					</div>
-					<div class="muted shrink-0 text-right">
-						{#if t.dueDate}{m.task_due({ date: fmtDate(t.dueDate) })} ·
-						{/if}{prioLabel(t.priority)}
-					</div>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-	{#if s.completedTasks.length}
-		<details>
-			<summary class="muted cursor-pointer">{m.tasks_done()} ({s.completedTasks.length})</summary>
-			<ul class="mt-1 divide-y divide-neutral-200 dark:divide-neutral-800">
-				{#each s.completedTasks.slice(0, 50) as t (t.id)}
-					<li class="flex items-center justify-between gap-2 py-1.5 opacity-70">
-						<span class="line-through">{t.title}</span>
-						{#if t.completedAt}<span class="muted">{fmtDate(t.completedAt)}</span>{/if}
+	{#if taskView === 'board'}
+		<TaskBoard tasks={data.boardTasks} today={data.today} weekStart={data.weekStart} />
+	{:else}
+		{#if s.openTasks.length + s.completedTasks.length === 0}
+			<p class="muted">{m.tasks_none()}</p>
+		{/if}
+		{#if s.openTasks.length}
+			<h3 class="muted mt-1">{m.tasks_open()} ({s.openTasks.length})</h3>
+			<ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+				{#each s.openTasks as t (t.id)}
+					<li class="flex items-center justify-between gap-2 py-2">
+						<div>
+							{#if t.url}<a
+									class="hover:underline"
+									href={t.url}
+									target="_blank"
+									rel="noopener noreferrer">{t.title}</a
+								>{:else}{t.title}{/if}
+							{#if t.phaseId}<span class="muted ml-2">{phaseName(t.phaseId)}</span>{/if}
+						</div>
+						<div class="muted shrink-0 text-right">
+							{#if t.dueDate}{m.task_due({ date: fmtDate(t.dueDate) })} ·
+							{/if}{prioLabel(t.priority)}
+						</div>
 					</li>
 				{/each}
 			</ul>
-		</details>
+		{/if}
+		{#if s.completedTasks.length}
+			<details>
+				<summary class="muted cursor-pointer">{m.tasks_done()} ({s.completedTasks.length})</summary>
+				<ul class="mt-1 divide-y divide-neutral-200 dark:divide-neutral-800">
+					{#each s.completedTasks.slice(0, 50) as t (t.id)}
+						<li class="flex items-center justify-between gap-2 py-1.5 opacity-70">
+							<span class="line-through">{t.title}</span>
+							{#if t.completedAt}<span class="muted">{fmtDate(t.completedAt)}</span>{/if}
+						</li>
+					{/each}
+				</ul>
+			</details>
+		{/if}
 	{/if}
 
 	<h3 class="mt-2 font-medium">{m.rules_section()}</h3>

@@ -20,7 +20,9 @@ import {
 	listOpenTasks,
 	listRules
 } from '../../../../lib/server/repos/tasks';
+import { buildBoardTasks } from '../../../../lib/server/services/board';
 import { rebuildLinks } from '../../../../lib/server/services/links';
+import { dateIn } from '../../../../lib/core/calendar';
 import { NotFoundError } from '../../../../lib/server/repos/scope';
 import { summarizeGoal } from '../../../../lib/server/services/goal-summary';
 import type { Actions, PageServerLoad } from './$types';
@@ -30,15 +32,17 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const goal = await getGoal(ctx, params.id);
 	if (!goal) error(404);
 	const opts = { timezone: locals.user!.timezone, weekStart: locals.user!.weekStart };
-	const [summary, notes, allMetrics, rules, containers, openTasks, accounts] = await Promise.all([
-		summarizeGoal(ctx, goal, opts),
-		listNotes(ctx, goal.id),
-		listMetrics(ctx),
-		listRules(ctx, goal.id),
-		listContainers(ctx),
-		listOpenTasks(ctx),
-		listIntegrations(ctx)
-	]);
+	const [summary, notes, allMetrics, rules, containers, openTasks, accounts, boardTasks] =
+		await Promise.all([
+			summarizeGoal(ctx, goal, opts),
+			listNotes(ctx, goal.id),
+			listMetrics(ctx),
+			listRules(ctx, goal.id),
+			listContainers(ctx),
+			listOpenTasks(ctx),
+			listIntegrations(ctx),
+			buildBoardTasks(ctx, { timezone: locals.user!.timezone, goalId: goal.id })
+		]);
 	const linked = new Set(summary.metrics.map((x) => x.metric.id));
 
 	// Only accounts whose provider can bind goals to tasks are offered in the rule form.
@@ -76,6 +80,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	return {
 		summary,
 		notes,
+		boardTasks,
+		today: dateIn(locals.user!.timezone),
+		weekStart: (locals.user!.weekStart === 0 ? 0 : 1) as 0 | 1,
 		ruleAccounts,
 		rules: ruleViews,
 		linkable: allMetrics

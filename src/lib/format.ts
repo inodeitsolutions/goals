@@ -30,3 +30,18 @@ export function fmtDateTime(value: Date, timeZone: string): string {
 		timeZone
 	}).format(value);
 }
+
+const day = (d: string) => new Date(`${d}T00:00:00Z`);
+
+/** Board helpers: `YYYY-MM-DD` shown as calendar dates, independent of the viewer's zone. */
+export const fmtWeekday = (d: string, style: 'short' | 'long' = 'short') =>
+	new Intl.DateTimeFormat(intlLocale(), { weekday: style, timeZone: 'UTC' }).format(day(d));
+export const fmtDayMonth = (d: string) =>
+	new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+		day(d)
+	);
+export const fmtMonthYear = (d: string) =>
+	new Intl.DateTimeFormat(intlLocale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+		day(d)
+	);
+export const fmtDayNumber = (d: string) => String(Number(d.slice(8, 10)));

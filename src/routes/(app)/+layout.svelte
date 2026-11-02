@@ -7,6 +7,7 @@
 
 	const links = $derived([
 		{ href: '/', label: m.nav_dashboard() },
+		{ href: '/tasks', label: m.nav_tasks() },
 		{ href: '/metrics', label: m.nav_metrics() },
 		{ href: '/quick', label: m.nav_quick() },
 		{ href: '/archive', label: m.nav_archive() },
