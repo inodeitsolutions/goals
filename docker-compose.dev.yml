@@ -1,0 +1,46 @@
+# Local development databases. Production uses deploy/truenas/compose.yaml.
+services:
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: goals
+      MARIADB_USER: goals
+      MARIADB_PASSWORD: goals
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    ports: ['3306:3306']
+    volumes: ['dbdata:/var/lib/mysql']
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 5s
+      retries: 20
+
+  db-test:
+    image: mariadb:11.4
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: goals_test
+      MARIADB_USER: goals
+      MARIADB_PASSWORD: goals
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    ports: ['3307:3306']
+    tmpfs: ['/var/lib/mysql']
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 5s
+      retries: 20
+
+  db-test-mysql:
+    profiles: ['mysql']
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: goals_test
+      MYSQL_USER: goals
+      MYSQL_PASSWORD: goals
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    ports: ['3308:3306']
+    tmpfs: ['/var/lib/mysql']
+
+volumes:
+  dbdata:
