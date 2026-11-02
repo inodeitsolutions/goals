@@ -68,6 +68,8 @@ export interface BoardTask {
 	url: string | null;
 	goals: { id: string; title: string }[];
 	phaseTitle: string | null;
+	/** Whether the source integration can complete this task from the app. */
+	canComplete: boolean;
 }
 
 /** The day a task is shown on, or null for "no date". */

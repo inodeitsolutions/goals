@@ -22,6 +22,7 @@ import {
 } from '../../../../lib/server/repos/tasks';
 import { buildBoardTasks } from '../../../../lib/server/services/board';
 import { rebuildLinks } from '../../../../lib/server/services/links';
+import { completeTask, createTaskFromRule } from '../../../../lib/server/services/task-actions';
 import { dateIn } from '../../../../lib/core/calendar';
 import { NotFoundError } from '../../../../lib/server/repos/scope';
 import { summarizeGoal } from '../../../../lib/server/services/goal-summary';
@@ -77,9 +78,26 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		return { id: r.id, ruleType: r.ruleType, phaseId: r.phaseId, account: acc?.label ?? '', name };
 	});
 
+	// Rules a new task can be created from: the provider must support create and the rule must be
+	// able to shape a task (applyToNewTask). Phase rules double as "create in this phase".
+	const createRules = rules.flatMap((r) => {
+		const providerId = accounts.find((a) => a.id === r.integrationId)?.providerId;
+		const mod = providerId ? getModule(providerId) : undefined;
+		const def = mod?.manifest.ruleTypes.find((t) => t.id === r.ruleType);
+		if (!mod?.manifest.taskFeatures?.create || !def?.applyToNewTask) return [];
+		const view = ruleViews.find((v) => v.id === r.id)!;
+		const phase = r.phaseId ? summary.phases.find((p) => p.id === r.phaseId)?.title : null;
+		return [{ id: r.id, label: [view.account, view.name, phase].filter(Boolean).join(' · ') }];
+	});
+	const completableIntegrations = accounts
+		.filter((a) => getModule(a.providerId)?.manifest.taskFeatures?.complete)
+		.map((a) => a.id);
+
 	return {
 		summary,
 		notes,
+		createRules,
+		completableIntegrations,
 		boardTasks,
 		today: dateIn(locals.user!.timezone),
 		weekStart: (locals.user!.weekStart === 0 ? 0 : 1) as 0 | 1,
@@ -175,6 +193,34 @@ export const actions: Actions = {
 			throw e;
 		}
 		await rebuildLinks(ctx, integration.id);
+	},
+	taskCreate: async ({ request, locals }) => {
+		const parsed = z
+			.object({
+				ruleId: z.string().min(1),
+				title: z.string().trim().min(1).max(500),
+				dueDate: day,
+				priority: z.coerce.number().int().min(1).max(4).default(1)
+			})
+			.safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { taskError: 'failed' as const });
+		const r = await createTaskFromRule(
+			{ userId: locals.user!.id },
+			{
+				ruleId: parsed.data.ruleId,
+				title: parsed.data.title,
+				dueDate: parsed.data.dueDate,
+				priority: parsed.data.priority as 1 | 2 | 3 | 4
+			}
+		);
+		return r.ok ? { taskCreated: true } : fail(400, { taskError: r.error });
+	},
+	taskComplete: async ({ request, locals }) => {
+		const r = await completeTask(
+			{ userId: locals.user!.id },
+			String((await request.formData()).get('id') ?? '')
+		);
+		if (!r.ok) return fail(400, { taskError: r.error });
 	},
 	ruleDelete: async ({ request, locals }) => {
 		const ctx = { userId: locals.user!.id };

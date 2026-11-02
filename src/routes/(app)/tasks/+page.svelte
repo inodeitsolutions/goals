@@ -3,7 +3,15 @@
 	import TaskBoard from '../../../lib/components/TaskBoard.svelte';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
+
+	const taskErrors = $derived({
+		auth: m.task_error_auth(),
+		rate_limited: m.task_error_rate(),
+		failed: m.task_error_failed(),
+		unsupported: m.task_error_unsupported(),
+		not_found: m.task_error_not_found()
+	});
 </script>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -21,6 +29,10 @@
 		</select>
 	</form>
 </div>
+
+{#if form && 'taskError' in form}
+	<p class="mb-2 text-sm text-red-600">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
+{/if}
 
 {#key data.goalId}
 	<TaskBoard

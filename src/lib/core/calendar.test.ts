@@ -20,6 +20,7 @@ const task = (id: string, over: Partial<BoardTask> = {}): BoardTask => ({
 	url: null,
 	goals: [],
 	phaseTitle: null,
+	canComplete: false,
 	...over
 });
 

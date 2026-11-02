@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
 		addDays,
@@ -16,8 +17,16 @@
 		tasks,
 		today,
 		weekStart,
-		showGoals = false
-	}: { tasks: BoardTask[]; today: string; weekStart: 0 | 1; showGoals?: boolean } = $props();
+		showGoals = false,
+		completeAction = ''
+	}: {
+		tasks: BoardTask[];
+		today: string;
+		weekStart: 0 | 1;
+		showGoals?: boolean;
+		/** Form action that completes a task (omit for a read-only board). */
+		completeAction?: string;
+	} = $props();
 
 	let mode = $state<'kanban' | 'calendar'>('kanban');
 	let range = $state<'week' | 'month'>('week');
@@ -54,6 +63,16 @@
 			: ''}"
 	>
 		<div class="flex items-start gap-1.5">
+			{#if completeAction && t.canComplete && t.status === 'open'}
+				<form method="POST" action={completeAction} use:enhance class="shrink-0">
+					<input type="hidden" name="id" value={t.id} />
+					<button
+						class="flex size-5 items-center justify-center rounded-full border border-neutral-400 text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900"
+						title={m.task_complete()}
+						aria-label={m.task_complete()}>✓</button
+					>
+				</form>
+			{/if}
 			{#if t.priority >= 2 && t.status === 'open'}
 				<span class="badge {prioClass(t.priority)} shrink-0">{prio(t.priority)}</span>
 			{/if}

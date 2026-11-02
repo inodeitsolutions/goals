@@ -8,7 +8,7 @@
 	import * as messages from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	const s = $derived(data.summary);
 	const g = $derived(s.goal);
 
@@ -50,6 +50,15 @@
 			: account.tasks.map((t) => ({ value: t.id, label: t.title }));
 	});
 	const phaseName = (id: string | null) => s.phases.find((p) => p.id === id)?.title;
+	const taskErrors = $derived({
+		auth: m.task_error_auth(),
+		rate_limited: m.task_error_rate(),
+		failed: m.task_error_failed(),
+		unsupported: m.task_error_unsupported(),
+		not_found: m.task_error_not_found()
+	});
+	const canComplete = (integrationId: string) =>
+		data.completableIntegrations.includes(integrationId);
 	const prioLabel = (p: number) => `P${5 - p}`; // Todoist shows 4 (highest) as p1
 
 	// Metrics sharing a group (blood pressure) are drawn on one chart.
@@ -227,8 +236,52 @@
 		</div>
 	</div>
 
+	{#if form && 'taskError' in form}
+		<p class="text-sm text-red-600">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
+	{/if}
+
+	{#if data.createRules.length}
+		<details class="card">
+			<summary class="cursor-pointer font-medium">{m.task_create()}</summary>
+			<form method="POST" action="?/taskCreate" use:enhance class="mt-3 grid gap-3 sm:grid-cols-4">
+				<div class="sm:col-span-4">
+					<label class="label" for="tTitle">{m.task_title()}</label>
+					<input class="input" id="tTitle" name="title" required maxlength="500" />
+				</div>
+				<div>
+					<label class="label" for="tDue">{m.task_due_date()}</label>
+					<input class="input" id="tDue" name="dueDate" type="date" />
+				</div>
+				<div>
+					<label class="label" for="tPrio">{m.task_priority()}</label>
+					<select class="input" id="tPrio" name="priority">
+						<option value="1">P4</option>
+						<option value="2">P3</option>
+						<option value="3">P2</option>
+						<option value="4">P1</option>
+					</select>
+				</div>
+				<div class="sm:col-span-2">
+					<label class="label" for="tRule">{m.task_where()}</label>
+					<select class="input" id="tRule" name="ruleId">
+						{#each data.createRules as r (r.id)}<option value={r.id}>{r.label}</option>{/each}
+					</select>
+				</div>
+				<div class="flex items-center gap-3 sm:col-span-4">
+					<button class="btn">{m.task_create_submit()}</button>
+					{#if form && 'taskCreated' in form}<span class="muted">{m.task_created()}</span>{/if}
+				</div>
+			</form>
+		</details>
+	{/if}
+
 	{#if taskView === 'board'}
-		<TaskBoard tasks={data.boardTasks} today={data.today} weekStart={data.weekStart} />
+		<TaskBoard
+			tasks={data.boardTasks}
+			today={data.today}
+			weekStart={data.weekStart}
+			completeAction="?/taskComplete"
+		/>
 	{:else}
 		{#if s.openTasks.length + s.completedTasks.length === 0}
 			<p class="muted">{m.tasks_none()}</p>
@@ -238,14 +291,26 @@
 			<ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
 				{#each s.openTasks as t (t.id)}
 					<li class="flex items-center justify-between gap-2 py-2">
-						<div>
-							{#if t.url}<a
-									class="hover:underline"
-									href={t.url}
-									target="_blank"
-									rel="noopener noreferrer">{t.title}</a
-								>{:else}{t.title}{/if}
-							{#if t.phaseId}<span class="muted ml-2">{phaseName(t.phaseId)}</span>{/if}
+						<div class="flex items-center gap-2">
+							{#if canComplete(t.integrationId)}
+								<form method="POST" action="?/taskComplete" use:enhance>
+									<input type="hidden" name="id" value={t.id} />
+									<button
+										class="flex size-6 items-center justify-center rounded-full border border-neutral-400 text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900"
+										title={m.task_complete()}
+										aria-label={m.task_complete()}>✓</button
+									>
+								</form>
+							{/if}
+							<span>
+								{#if t.url}<a
+										class="hover:underline"
+										href={t.url}
+										target="_blank"
+										rel="noopener noreferrer">{t.title}</a
+									>{:else}{t.title}{/if}
+								{#if t.phaseId}<span class="muted ml-2">{phaseName(t.phaseId)}</span>{/if}
+							</span>
 						</div>
 						<div class="muted shrink-0 text-right">
 							{#if t.dueDate}{m.task_due({ date: fmtDate(t.dueDate) })} ·

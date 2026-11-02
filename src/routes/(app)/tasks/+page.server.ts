@@ -1,7 +1,9 @@
 import { dateIn } from '../../../lib/core/calendar';
 import { listGoals } from '../../../lib/server/repos/goals';
 import { buildBoardTasks } from '../../../lib/server/services/board';
-import type { PageServerLoad } from './$types';
+import { fail } from '@sveltejs/kit';
+import { completeTask } from '../../../lib/server/services/task-actions';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const ctx = { userId: locals.user!.id };
@@ -17,4 +19,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		today: dateIn(timezone),
 		weekStart: (weekStart === 0 ? 0 : 1) as 0 | 1
 	};
+};
+
+export const actions: Actions = {
+	complete: async ({ request, locals }) => {
+		const id = String((await request.formData()).get('id') ?? '');
+		const r = await completeTask({ userId: locals.user!.id }, id);
+		if (!r.ok) return fail(400, { taskError: r.error });
+	}
 };

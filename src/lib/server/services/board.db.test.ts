@@ -70,7 +70,12 @@ describe('buildBoardTasks', () => {
 		expect(list.map((t) => t.title).sort()).toEqual(['done recently', 'open dated']);
 		const open = list.find((t) => t.title === 'open dated')!;
 		expect(open.goals.map((g) => g.title).sort()).toEqual(['G1', 'G2']); // G3 is abandoned
-		expect(open).toMatchObject({ dueDate: '2026-11-05', priority: 4, status: 'open' });
+		expect(open).toMatchObject({
+			dueDate: '2026-11-05',
+			priority: 4,
+			status: 'open',
+			canComplete: false
+		}); // stub provider is unregistered
 	});
 
 	it('resolves the completion day in the user zone', async () => {

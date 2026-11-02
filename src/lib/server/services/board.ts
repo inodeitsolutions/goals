@@ -1,4 +1,6 @@
 import { dateIn, type BoardTask } from '../../core/calendar';
+import { getModule } from '../integrations/registry';
+import { listIntegrations } from '../repos/integrations';
 import { listLinkedTasks } from '../repos/tasks';
 import type { UserContext } from '../repos/scope';
 
@@ -18,6 +20,11 @@ export async function buildBoardTasks(
 		goalId: opts.goalId,
 		completedSince: new Date(now.getTime() - COMPLETED_DAYS * DAY_MS)
 	});
+	const completable = new Set(
+		(await listIntegrations(ctx))
+			.filter((i) => getModule(i.providerId)?.manifest.taskFeatures?.complete)
+			.map((i) => i.id)
+	);
 	const byTask = new Map<string, BoardTask>();
 	for (const { task, goalId, goalTitle, phaseTitle } of rows) {
 		const existing = byTask.get(task.id);
@@ -35,7 +42,8 @@ export async function buildBoardTasks(
 			priority: Math.min(4, Math.max(1, task.priority)) as BoardTask['priority'],
 			url: task.url,
 			goals: [{ id: goalId, title: goalTitle }],
-			phaseTitle
+			phaseTitle,
+			canComplete: completable.has(task.integrationId)
 		});
 	}
 	return [...byTask.values()];
