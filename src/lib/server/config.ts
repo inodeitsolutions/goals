@@ -11,6 +11,10 @@ const schema = z.object({
 	REGISTRATION_ENABLED: bool,
 	ENABLE_EXAMPLE_INTEGRATION: bool,
 	RUN_MIGRATIONS: bool,
+	SYNC_ENABLED: z
+		.enum(['true', 'false', '1', '0'])
+		.default('true')
+		.transform((v) => v === 'true' || v === '1'),
 	LOG_LEVEL: z.string().default('info')
 });
 

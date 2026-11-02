@@ -30,11 +30,30 @@ export interface TaskDraft {
 export interface TaskSyncResult {
 	upserts: TaskInput[];
 	deletedExternalIds: string[];
+	/** Projects/labels/sections seen in this sync (upserted), used by the rule pickers. */
+	containers: ContainerInput[];
+	deletedContainers: { kind: string; externalId: string }[];
+	/**
+	 * True when `upserts` is the complete set of OPEN tasks (a first/full sync). The runner then
+	 * soft-deletes open tasks that are missing from it. Completed tasks are never removed this way.
+	 */
+	fullSnapshot: boolean;
 	nextCursor: string | null;
 }
 
+/** Thrown by providers; the runner turns these into retry/backoff decisions. */
+export class ProviderAuthError extends Error {
+	constructor(message = 'authentication failed') {
+		super(message);
+	}
+}
+export class ProviderRateLimitError extends Error {
+	constructor(public retryAfterSec: number) {
+		super(`rate limited, retry after ${retryAfterSec}s`);
+	}
+}
+
 export interface TaskProvider {
-	listContainers(): Promise<ContainerInput[]>;
 	syncTasks(cursor: string | null): Promise<TaskSyncResult>;
 	createTask?(draft: TaskDraft): Promise<TaskInput>;
 	completeTask?(externalId: string): Promise<void>;
@@ -76,8 +95,16 @@ export interface CalendarProvider {
 }
 
 /** A way a goal (or phase) can be bound to this provider's objects. Defined by the provider. */
+export type RuleInput =
+	/** Pick one of the provider's synced containers (project, label, section...) */
+	| { kind: 'container'; param: string; containerKind: string }
+	/** Pick one synced task */
+	| { kind: 'task'; param: string };
+
 export interface RuleTypeDef<P = Record<string, unknown>> {
 	id: string;
+	/** Drives the generic picker UI; the core has no idea what a "project" is. */
+	input: RuleInput;
 	paramsSchema: z.ZodType<P>;
 	describe(params: P): string;
 	match(task: Task, params: P): boolean;
@@ -108,6 +135,8 @@ export interface ProviderContext {
 }
 
 export interface ProviderInstance {
+	/** Cheap authenticated call used when adding an account. Throw ProviderAuthError if invalid. */
+	verify?(): Promise<void>;
 	tasks?: TaskProvider;
 	metrics?: MetricProvider;
 	calendar?: CalendarProvider;
@@ -126,6 +155,6 @@ export interface PublicManifest {
 	capabilities: Capability[];
 	authType: AuthType;
 	taskFeatures: { create: boolean; complete: boolean };
-	ruleTypeIds: string[];
+	ruleTypes: { id: string; input: RuleInput }[];
 	canUpload: boolean;
 }

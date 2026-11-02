@@ -97,3 +97,25 @@ export async function recordSyncRun(
 		)
 		.where(owned(ctx, integrations, eq(integrations.id, integrationId)));
 }
+
+export async function setSyncState(
+	ctx: UserContext,
+	id: string,
+	state: { syncCursor?: string | null; nextSyncAt?: Date | null; enabled?: boolean }
+): Promise<void> {
+	await db
+		.update(integrations)
+		.set(state)
+		.where(owned(ctx, integrations, eq(integrations.id, id)));
+}
+
+export async function saveCredentials(
+	ctx: UserContext,
+	id: string,
+	credentialsEnc: string
+): Promise<void> {
+	await db
+		.update(integrations)
+		.set({ credentialsEnc, lastError: null, failureCount: 0, enabled: true })
+		.where(owned(ctx, integrations, eq(integrations.id, id)));
+}

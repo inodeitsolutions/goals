@@ -9,6 +9,7 @@ const configSchema = z.object({ label: z.string().default('example') });
 
 const labelRule: RuleTypeDef<{ label: string }> = {
 	id: 'label',
+	input: { kind: 'container', param: 'label', containerKind: 'label' },
 	paramsSchema: z.object({ label: z.string().min(1) }),
 	describe: (p) => `label ${p.label}`,
 	match: (task, p) => task.tags.includes(p.label),
@@ -55,8 +56,14 @@ export const example: IntegrationModule = {
 		const tasks = FIXTURE.map((t) => ({ ...t }));
 		return {
 			tasks: {
-				listContainers: async () => [],
-				syncTasks: async () => ({ upserts: tasks, deletedExternalIds: [], nextCursor: 'done' }),
+				syncTasks: async () => ({
+					upserts: tasks,
+					deletedExternalIds: [],
+					containers: [{ externalId: 'exam', kind: 'label', name: 'exam' }],
+					deletedContainers: [],
+					fullSnapshot: true,
+					nextCursor: 'done'
+				}),
 				createTask: async (draft) => {
 					const t: TaskInput = {
 						externalId: `t${tasks.length + 1}`,

@@ -31,7 +31,7 @@ export function toPublicManifest(mod: IntegrationModule): PublicManifest {
 		capabilities: m.capabilities,
 		authType: m.auth.type,
 		taskFeatures: m.taskFeatures ?? { create: false, complete: false },
-		ruleTypeIds: m.ruleTypes.map((r) => r.id),
+		ruleTypes: m.ruleTypes.map((r) => ({ id: r.id, input: r.input })),
 		canUpload: m.supportsUpload ?? false
 	};
 }

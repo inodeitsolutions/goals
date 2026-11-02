@@ -10,14 +10,19 @@ import {
 	validateSession
 } from './lib/server/auth/session';
 
-/** Containers set RUN_MIGRATIONS=true so a deploy always starts on the current schema. */
+/**
+ * Containers set RUN_MIGRATIONS=true so a deploy always starts on the current schema; then the
+ * in-process sync scheduler starts (it takes DB leases, so multiple replicas are fine).
+ */
 export const init: ServerInit = async () => {
-	if (!config().RUN_MIGRATIONS) return;
-	const [{ db }, { runMigrations }] = await Promise.all([
-		import('./lib/server/db'),
-		import('./lib/server/db/migrate')
-	]);
-	await runMigrations(db);
+	if (config().RUN_MIGRATIONS) {
+		const [{ db }, { runMigrations }] = await Promise.all([
+			import('./lib/server/db'),
+			import('./lib/server/db/migrate')
+		]);
+		await runMigrations(db);
+	}
+	(await import('./lib/server/sync/scheduler')).startScheduler();
 };
 
 const handleParaglide: Handle = ({ event, resolve }) =>
