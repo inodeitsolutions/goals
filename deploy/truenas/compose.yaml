@@ -1,0 +1,77 @@
+# Goals on TrueNAS SCALE 24.10+ (Apps run on Docker).
+#
+# Apps -> Discover Apps -> Custom App -> "Install via YAML", paste this file after replacing:
+#   /mnt/POOL            your pool name
+#   CHANGE_ME_*          secrets (see docs/DEPLOY_TRUENAS.md for how to generate them)
+#   YOURTAILNET          your tailnet name (e.g. tail1234.ts.net)
+# The image `goals-app:current` is built on the NAS by scripts/deploy-truenas.sh.
+services:
+  # Gives the app its own tailnet identity and terminates HTTPS (real certificate) in front of it.
+  tailscale:
+    image: tailscale/tailscale:stable
+    restart: unless-stopped
+    hostname: goals
+    environment:
+      TS_AUTHKEY: CHANGE_ME_TAILSCALE_AUTHKEY
+      TS_HOSTNAME: goals
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: 'true' # no /dev/net/tun or extra capabilities needed
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - /mnt/POOL/apps/goals/tailscale:/var/lib/tailscale
+      - /mnt/POOL/apps/goals/src/deploy/truenas/serve.json:/config/serve.json:ro
+    # Optional plain-http LAN access (the PWA cannot be installed over http, and sign-in
+    # cookies follow ORIGIN, so only enable this if ORIGIN is also http). Normally leave off.
+    # ports: ['3080:3000']
+
+  mariadb:
+    image: mariadb:11.4
+    restart: unless-stopped
+    user: '568:568' # TrueNAS "apps" user; the dataset must be owned by it
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: '1'
+      MARIADB_DATABASE: goals
+      MARIADB_USER: goals
+      MARIADB_PASSWORD: CHANGE_ME_DB_PASSWORD
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    volumes:
+      - /mnt/POOL/apps/goals/mariadb:/var/lib/mysql
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      retries: 10
+
+  app:
+    image: goals-app:current
+    pull_policy: never # built locally on the NAS
+    restart: unless-stopped
+    user: '568:568'
+    # Share the tailscale container's network namespace: `tailscale serve` reaches the app on
+    # 127.0.0.1:3000, and `mariadb` still resolves through the same Docker network.
+    network_mode: service:tailscale
+    depends_on:
+      mariadb: { condition: service_healthy }
+      tailscale: { condition: service_started }
+    environment:
+      DATABASE_URL: mysql://goals:CHANGE_ME_DB_PASSWORD@mariadb:3306/goals
+      ENCRYPTION_KEY: CHANGE_ME_ENCRYPTION_KEY # openssl rand -base64 32 (keep a copy: tokens depend on it)
+      ORIGIN: https://goals.YOURTAILNET # exactly the URL you open in the browser
+      REGISTRATION_ENABLED: 'true' # set to 'false' after you created your account
+      RUN_MIGRATIONS: 'true'
+      TZ: Europe/Belgrade
+
+  backup:
+    image: mariadb:11.4
+    restart: unless-stopped
+    user: '568:568'
+    entrypoint: ['/scripts/backup.sh', '--loop']
+    depends_on:
+      mariadb: { condition: service_healthy }
+    environment:
+      DB_HOST: mariadb
+      DB_PASSWORD: CHANGE_ME_DB_PASSWORD
+      KEEP_DAILY: '14'
+      KEEP_WEEKLY: '8'
+    volumes:
+      - /mnt/POOL/apps/goals/src/scripts:/scripts:ro
+      - /mnt/POOL/apps/goals/backups:/backups

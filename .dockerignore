@@ -1,0 +1,15 @@
+node_modules
+.git
+.svelte-kit
+build
+.env
+.env.*
+!.env.example
+*.csv
+goals-app-prompt.md
+docs
+deploy
+*.md
+!README.md
+Dockerfile
+docker-compose*.yml

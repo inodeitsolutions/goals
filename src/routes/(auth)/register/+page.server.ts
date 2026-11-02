@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import { startSession } from '../../../lib/server/auth/actions';
+import { clientIp } from '../../../lib/server/client-ip';
 import { config } from '../../../lib/server/config';
 import { registerByIp } from '../../../lib/server/rate-limit';
 import { createUser, findUserByEmail } from '../../../lib/server/repos/users';
@@ -14,9 +15,10 @@ export const load: PageServerLoad = ({ locals }) => {
 const schema = z.object({ email: z.email(), password: z.string().min(10).max(200) });
 
 export const actions: Actions = {
-	default: async ({ request, cookies, getClientAddress }) => {
+	default: async (event) => {
+		const { request, cookies } = event;
 		if (!config().REGISTRATION_ENABLED) return fail(403, { disabled: true });
-		const ip = getClientAddress();
+		const ip = clientIp(event);
 		if (!registerByIp.check(ip).ok) return fail(429, { limited: true });
 		registerByIp.hit(ip);
 		const form = await request.formData();

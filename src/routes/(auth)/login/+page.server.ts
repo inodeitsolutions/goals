@@ -1,6 +1,7 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { hash } from '@node-rs/argon2';
 import { startSession } from '../../../lib/server/auth/actions';
+import { clientIp } from '../../../lib/server/client-ip';
 import { config } from '../../../lib/server/config';
 import { loginByEmail, loginByIp } from '../../../lib/server/rate-limit';
 import { findUserByEmail, verifyPassword } from '../../../lib/server/repos/users';
@@ -12,11 +13,12 @@ export const load: PageServerLoad = ({ locals }) => {
 };
 
 export const actions: Actions = {
-	default: async ({ request, cookies, getClientAddress }) => {
+	default: async (event) => {
+		const { request, cookies } = event;
 		const form = await request.formData();
 		const email = String(form.get('email') ?? '');
 		const password = String(form.get('password') ?? '');
-		const ipKey = getClientAddress();
+		const ipKey = clientIp(event);
 		const emailKey = email.trim().toLowerCase();
 		// Checked before hashing, so a flood cannot also burn CPU on argon2.
 		const blocked = [loginByIp.check(ipKey), loginByEmail.check(emailKey)].find((r) => !r.ok);

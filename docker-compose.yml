@@ -1,0 +1,35 @@
+# Generic self-hosted stack (app + MariaDB). For TrueNAS SCALE see deploy/truenas/compose.yaml.
+# Usage: cp .env.example .env, fill DB_PASSWORD / ENCRYPTION_KEY / ORIGIN, then: docker compose up -d --build
+services:
+  db:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: '1'
+      MARIADB_DATABASE: goals
+      MARIADB_USER: goals
+      MARIADB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci']
+    volumes: ['dbdata:/var/lib/mysql']
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 10s
+      retries: 10
+
+  app:
+    build: .
+    image: goals-app:current
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: mysql://goals:${DB_PASSWORD}@db:3306/goals
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
+      ORIGIN: ${ORIGIN:-http://localhost:3000}
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-false}
+      # Only set when serving over plain http (local testing). Real deployments use https.
+      INSECURE_COOKIES: ${INSECURE_COOKIES:-}
+    ports: ['${APP_PORT:-3000}:3000']
+
+volumes:
+  dbdata:

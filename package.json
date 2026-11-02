@@ -63,5 +63,11 @@
 		"ulid": "^3.0.2",
 		"uplot": "^1.6.32",
 		"zod": "^4.6.7"
+	},
+	"packageManager": "pnpm@12.16.1",
+	"pnpm": {
+		"ignoredBuiltDependencies": [
+			"esbuild"
+		]
 	}
 }

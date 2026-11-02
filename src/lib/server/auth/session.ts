@@ -71,12 +71,18 @@ export async function purgeExpiredSessions(): Promise<void> {
 	await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
 }
 
+/** Secure cookies in production, except when the public origin is plain http (local testing). */
+function cookiesSecure(): boolean {
+	if (process.env.NODE_ENV !== 'production' || process.env.INSECURE_COOKIES) return false;
+	return !(process.env.ORIGIN ?? '').startsWith('http://');
+}
+
 export function setSessionCookie(cookies: Cookies, token: string, expiresAt: Date): void {
 	cookies.set(SESSION_COOKIE, token, {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'lax',
-		secure: process.env.NODE_ENV === 'production' && !process.env.INSECURE_COOKIES,
+		secure: cookiesSecure(),
 		expires: expiresAt
 	});
 }

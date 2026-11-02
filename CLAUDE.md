@@ -51,6 +51,13 @@ Scheduler (60 s tick, started from `hooks.server.ts` `init`, `SYNC_ENABLED`) -> 
 
 `core/timeline.ts` lays phases on a date axis (start = own start, else previous phase deadline, else goal start, else 14 days before). `core/alerts.ts` builds the dashboard "needs attention" list (late / at-risk / soon phases, behind metric goals, overdue tasks, inactivity). Both are pure and tested.
 
+## Weekly review, account, PWA, deploy
+
+- Review (`/review`, `services/review.ts`): per active goal a digest of the reviewed week (default: last full week), inputs for missing measurements (dated inside that week) and a focus text; one `weekly_review_items` row per (review, goal), snapshots keep history stable. `core/calendar.ts` has the week helpers.
+- Account: login/register rate limits (`rate-limit.ts`, in memory, per IP and per email), password change signs out other sessions, `repos/account.ts` export (never includes the password hash or integration credentials; a test forces every user table into it) and cascade delete.
+- PWA: `static/manifest.webmanifest`, icons from `static/icon.svg` via `scripts/gen-icons.mjs`, `src/service-worker.ts` (own `tsconfig.service-worker.json`, checked by `pnpm check`): precached shell, network-first dashboard snapshot, cleared on logout.
+- Deploy: `Dockerfile` (multi-stage), `server.js` is the production entry. adapter-node 6 ignores the ORIGIN env var and assumes https, so `server.js` injects the origin from ORIGIN; keep it. `docker-compose.yml` (generic), `deploy/truenas/` + `docs/DEPLOY_TRUENAS.md`, `scripts/backup.sh|restore.sh|deploy-truenas.sh`.
+
 ## Task board
 
 `/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. Read-only. All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Cards have a complete button when the source supports it.
@@ -61,4 +68,4 @@ No official API for individuals, so data comes from Garmin Connect CSV exports v
 
 ## Status
 
-Phases 1, 2a (Garmin CSV), 2b (crypto, sync engine, Todoist, link rules) and 3 (create/complete tasks, phase timeline, dashboard alerts) done. Next: phase 4 (weekly review, PWA, auth hardening, export/delete account, TrueNAS deploy). See `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).
+Phases 1-4 done (incl. weekly review, PWA, auth hardening, export/delete, Docker + TrueNAS deploy). Phase 5 is proposals only. See `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).

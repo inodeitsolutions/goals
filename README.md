@@ -30,6 +30,17 @@ Garmin Connect has no personal API. Export CSV reports (weight, blood pressure, 
 
 See `.env.example`. Everything is environment based; no personal data lives in the code. Set `REGISTRATION_ENABLED=false` after creating your account.
 
+## Run with Docker
+
+```sh
+cp .env.example .env     # set DB_PASSWORD, ENCRYPTION_KEY, ORIGIN (the URL you open), REGISTRATION_ENABLED
+docker compose up -d --build
+```
+
+Migrations run at startup. For TrueNAS SCALE with Tailscale, backups and rollback see `docs/DEPLOY_TRUENAS.md`.
+Behind a proxy, `ORIGIN` must be the exact public URL (it drives the CSRF check and secure cookies).
+Backups: `scripts/backup.sh` (rotation) and `scripts/restore.sh`.
+
 ## More
 
 - `CLAUDE.md`: architecture and conventions
