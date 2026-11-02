@@ -7,6 +7,7 @@ export type AuthType = 'none' | 'api_token' | 'oauth2';
 /** A task as reported by a provider, before it is stored. `externalId` is the provider's own id. */
 export interface TaskInput extends Omit<Task, 'id'> {
 	externalId: string;
+	description?: string;
 	externalVersion?: string;
 }
 
