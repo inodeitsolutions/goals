@@ -1,7 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import { z } from 'zod';
 import * as messages from '#lib/paraglide/messages.js';
-import { catalogMessageKey, METRIC_CATALOG } from '../../../lib/core/metric-catalog';
+import { METRIC_CATALOG } from '../../../lib/core/metric-catalog';
+import { catalogLabel } from '../../../lib/metric-labels';
 import {
 	createCustomMetric,
 	ensureCatalogMetric,
@@ -10,8 +11,7 @@ import {
 } from '../../../lib/server/repos/metrics';
 import type { Actions, PageServerLoad } from './$types';
 
-const lookup = messages as unknown as Record<string, (() => string) | undefined>;
-const label = (key: string, fallback: string) => lookup[catalogMessageKey(key)]?.() ?? fallback;
+const label = (key: string) => catalogLabel(key);
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const ctx = { userId: locals.user!.id };
@@ -54,13 +54,13 @@ export const actions: Actions = {
 		const key = String((await request.formData()).get('key') ?? '');
 		if (key === 'group:bp') {
 			for (const k of ['bp.systolic', 'bp.diastolic', 'bp.pulse']) {
-				await ensureCatalogMetric(ctx, k, { metric: label(k, k), group: messages.group_bp() });
+				await ensureCatalogMetric(ctx, k, { metric: label(k), group: messages.group_bp() });
 			}
 			return;
 		}
 		const entry = METRIC_CATALOG.find((c) => c.key === key);
 		if (!entry) return fail(400, { invalid: true });
-		await ensureCatalogMetric(ctx, key, { metric: label(key, key) });
+		await ensureCatalogMetric(ctx, key, { metric: label(key) });
 	},
 	custom: async ({ request, locals }) => {
 		const parsed = custom.safeParse(Object.fromEntries(await request.formData()));

@@ -10,6 +10,7 @@
 		{ href: '/metrics', label: m.nav_metrics() },
 		{ href: '/quick', label: m.nav_quick() },
 		{ href: '/archive', label: m.nav_archive() },
+		{ href: '/integrations', label: m.nav_integrations() },
 		{ href: '/settings', label: m.nav_settings() }
 	]);
 

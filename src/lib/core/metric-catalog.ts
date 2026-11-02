@@ -37,7 +37,8 @@ export const METRIC_CATALOG: readonly CatalogMetric[] = [
 	{ key: 'activity.steps', unit: '', decimals: 0, kind: 'daily', direction: 'up' },
 	{ key: 'activity.intensity_min', unit: 'min', decimals: 0, kind: 'daily', direction: 'up' },
 	{ key: 'activity.active_kcal', unit: 'kcal', decimals: 0, kind: 'daily', direction: 'up' },
-	{ key: 'activity.vo2max', unit: 'ml/kg/min', decimals: 0, kind: 'daily', direction: 'up' },
+	{ key: 'activity.vo2max', unit: 'ml/kg/min', decimals: 1, kind: 'daily', direction: 'up' },
+	{ key: 'activity.endurance_score', unit: '', decimals: 0, kind: 'daily', direction: 'up' },
 	{ key: 'activity.workouts_week', unit: '', decimals: 0, kind: 'daily', direction: 'up' },
 	// Wellness
 	{ key: 'wellness.stress', unit: '', decimals: 0, kind: 'daily', direction: 'down' },

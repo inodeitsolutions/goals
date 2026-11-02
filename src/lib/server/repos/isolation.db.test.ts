@@ -123,3 +123,74 @@ describe('database conventions', () => {
 		expect(e.value).toBe('91.5000');
 	});
 });
+
+describe('bulk import', () => {
+	const names = (k: string) => ({ metric: k, group: 'BP' });
+	const rows = [
+		{ catalogKey: 'body.weight', measuredAt: new Date('2026-01-01T07:00:00Z'), value: 100.4 },
+		{ catalogKey: 'body.weight', measuredAt: new Date('2026-01-02T07:00:00Z'), value: 100.1 },
+		{
+			catalogKey: 'bp.systolic',
+			measuredAt: new Date('2026-01-02T07:00:00Z'),
+			value: 130,
+			note: 'range'
+		}
+	];
+
+	it('is idempotent and updates changed values', async () => {
+		const { importEntries } = await import('./metrics');
+		const { createIntegration } = await import('./integrations');
+		const id = await createIntegration(A, {
+			providerId: 'garmin-csv',
+			label: 'g',
+			authType: 'none'
+		});
+
+		expect(await importEntries(A, id, rows, names)).toEqual({
+			inserted: 3,
+			updated: 0,
+			unchanged: 0
+		});
+		expect(await importEntries(A, id, rows, names)).toEqual({
+			inserted: 0,
+			updated: 0,
+			unchanged: 3
+		});
+		const changed = [{ ...rows[0], value: 100.9 }, rows[1]];
+		expect(await importEntries(A, id, changed, names)).toEqual({
+			inserted: 0,
+			updated: 1,
+			unchanged: 1
+		});
+
+		const weight = (await listMetrics(A)).find((m) => m.catalogKey === 'body.weight')!;
+		const stored = (await listEntries(A, weight.id)).filter((e) => e.integrationId === id);
+		expect(stored.map((e) => e.value)).toEqual(['100.9000', '100.1000']);
+	});
+
+	it("B cannot import into A's integration or see imported data", async () => {
+		const { importEntries } = await import('./metrics');
+		const { listIntegrations } = await import('./integrations');
+		const aGarmin = (await listIntegrations(A)).find((i) => i.providerId === 'garmin-csv')!;
+		await expect(importEntries(B, aGarmin.id, rows, names)).rejects.toBeInstanceOf(NotFoundError);
+		expect(
+			(await listMetrics(B)).filter((m) => m.catalogKey === 'body.weight').length
+		).toBeLessThanOrEqual(1);
+		for (const m of await listMetrics(B)) expect(await listEntries(B, m.id)).toEqual([]);
+	});
+
+	it('removing an integration deletes only its entries; local cannot be removed', async () => {
+		const { deleteIntegration, listIntegrations, getLocalIntegration } =
+			await import('./integrations');
+		const local = (await getLocalIntegration(A))!;
+		await deleteIntegration(A, local.id);
+		expect(await getLocalIntegration(A)).toBeDefined();
+		const g = (await listIntegrations(A)).find((i) => i.providerId === 'garmin-csv')!;
+		await deleteIntegration(B, g.id); // wrong owner: no effect
+		expect((await listIntegrations(A)).some((i) => i.id === g.id)).toBe(true);
+		await deleteIntegration(A, g.id);
+		expect((await listIntegrations(A)).some((i) => i.id === g.id)).toBe(false);
+		const weight = (await listMetrics(A)).find((m) => m.catalogKey === 'body.weight')!;
+		expect((await listEntries(A, weight.id)).filter((e) => e.integrationId === g.id)).toEqual([]);
+	});
+});

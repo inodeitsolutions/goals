@@ -1,7 +1,7 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { db } from '../db';
-import { integrations } from '../db/schema';
-import { owned, withOwner, type UserContext } from './scope';
+import { integrations, syncRuns } from '../db/schema';
+import { NotFoundError, owned, withOwner, type UserContext } from './scope';
 
 export const LOCAL_PROVIDER_ID = 'local';
 
@@ -44,4 +44,56 @@ export async function getIntegration(
 		.from(integrations)
 		.where(and(owned(ctx, integrations), eq(integrations.id, id)));
 	return row;
+}
+
+export async function createIntegration(
+	ctx: UserContext,
+	input: { providerId: string; label: string; authType: string; config?: Record<string, unknown> }
+): Promise<string> {
+	const [res] = await db
+		.insert(integrations)
+		.values(withOwner(ctx, { ...input, config: input.config ?? {}, syncIntervalMin: 0 }))
+		.$returningId();
+	return res.id;
+}
+
+/** The built-in local integration cannot be removed (manual entries hang on it). */
+export async function deleteIntegration(ctx: UserContext, id: string): Promise<void> {
+	await db
+		.delete(integrations)
+		.where(
+			owned(
+				ctx,
+				integrations,
+				and(eq(integrations.id, id), ne(integrations.providerId, LOCAL_PROVIDER_ID))
+			)
+		);
+}
+
+/** Records one import/sync attempt and mirrors the outcome on the integration row. */
+export async function recordSyncRun(
+	ctx: UserContext,
+	integrationId: string,
+	run: { startedAt: Date; ok: boolean; stats?: Record<string, number>; error?: string }
+): Promise<void> {
+	if (!(await getIntegration(ctx, integrationId))) throw new NotFoundError('integration');
+	const finishedAt = new Date();
+	await db.insert(syncRuns).values(
+		withOwner(ctx, {
+			integrationId,
+			startedAt: run.startedAt,
+			finishedAt,
+			status: run.ok ? 'ok' : 'error',
+			stats: run.stats ?? null,
+			error: run.error ?? null
+		})
+	);
+	await db
+		.update(integrations)
+		.set(
+			run.ok
+				? { lastSyncAt: finishedAt, lastError: null, failureCount: 0 }
+				: { lastError: run.error ?? 'error', failureCount: sql`${integrations.failureCount} + 1` }
+		)
+		.where(owned(ctx, integrations, eq(integrations.id, integrationId)));
 }

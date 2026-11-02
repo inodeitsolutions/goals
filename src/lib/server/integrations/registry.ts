@@ -1,5 +1,6 @@
 import { config } from '../config';
 import { example } from './example';
+import { garminCsv } from './garmin-csv';
 import { local } from './local';
 import type { IntegrationModule, PublicManifest } from './sdk';
 
@@ -8,7 +9,7 @@ import type { IntegrationModule, PublicManifest } from './sdk';
  * The core never imports a concrete integration, only this registry.
  */
 function allModules(): IntegrationModule[] {
-	const mods: IntegrationModule[] = [local];
+	const mods: IntegrationModule[] = [local, garminCsv];
 	if (config().ENABLE_EXAMPLE_INTEGRATION) mods.push(example);
 	return mods;
 }

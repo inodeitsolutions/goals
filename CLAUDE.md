@@ -39,6 +39,9 @@ SvelteKit 3 (Svelte 5 runes, adapter-node) · TypeScript strict · MariaDB 11.4 
 - Don't add features that were not requested; keep it simple.
 - Paraglide's inlang plugins load from jsDelivr at compile time, so a build needs internet.
 
+## Garmin data
+No official API for individuals, so data comes from Garmin Connect CSV exports via the `garmin-csv` integration (`integrations/garmin-csv/parse.ts`; format is detected from the header). Supported: weight/body composition, blood pressure (weekly min-max ranges, midpoint imported, range kept in the entry note), resting HR (weekly), VO2 max and Endurance Score (monthly). Imports are idempotent (unique metric+instant+integration). Real exports are git-ignored (`*-garmin.csv`); tests use synthetic files in the same layout. New report types need a new parser branch.
+
 ## Status
 
-Phase 1 (MVP) in progress, see `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).
+Phase 1 done. Phase 2a (Garmin CSV import + Integrations screen) done. Next 2b: sync engine, Todoist. See `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).

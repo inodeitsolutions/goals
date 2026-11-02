@@ -47,6 +47,7 @@ export interface MetricEntryInput {
 	value: number;
 	/** Stable id so a repeated import is idempotent. */
 	externalId: string;
+	note?: string;
 }
 
 export interface UploadPreview {

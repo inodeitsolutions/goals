@@ -8,3 +8,8 @@ export function metricName(metric: { name: string; catalogKey: string | null }):
 	if (!metric.catalogKey) return metric.name;
 	return lookup[catalogMessageKey(metric.catalogKey)]?.() ?? metric.name;
 }
+
+/** Localized catalog label by key (falls back to the key itself). */
+export function catalogLabel(key: string): string {
+	return lookup[catalogMessageKey(key)]?.() ?? key;
+}

@@ -5,7 +5,7 @@ import { catalogEntry, METRIC_CATALOG } from '../../core/metric-catalog';
 import type { Direction, MetricKind } from '../../core/types';
 import { toDecimal } from './format';
 import { getGoal } from './goals';
-import { ensureLocalIntegration } from './integrations';
+import { ensureLocalIntegration, getIntegration } from './integrations';
 import { NotFoundError, owned, withOwner, type UserContext } from './scope';
 
 export type Metric = typeof metrics.$inferSelect;
@@ -209,4 +209,87 @@ export async function linkMetricToGoal(
 
 export async function unlinkMetric(ctx: UserContext, goalMetricId: string): Promise<void> {
 	await db.delete(goalMetrics).where(owned(ctx, goalMetrics, eq(goalMetrics.id, goalMetricId)));
+}
+
+// --- bulk import ---
+
+export interface ImportRow {
+	catalogKey: string;
+	measuredAt: Date;
+	value: number;
+	note?: string;
+}
+
+export interface ImportStats {
+	inserted: number;
+	updated: number;
+	unchanged: number;
+}
+
+const CHUNK = 500;
+
+/**
+ * Idempotent bulk import for a file/API integration: a row is identified by
+ * (metric, measuredAt, integration). Re-importing the same data changes nothing; a changed
+ * value for the same instant is updated. Metrics are created from the catalog on first use.
+ */
+export async function importEntries(
+	ctx: UserContext,
+	integrationId: string,
+	rows: ImportRow[],
+	names: (catalogKey: string) => { metric: string; group?: string }
+): Promise<ImportStats> {
+	if (!(await getIntegration(ctx, integrationId))) throw new NotFoundError('integration');
+	const stats: ImportStats = { inserted: 0, updated: 0, unchanged: 0 };
+
+	const byKey = new Map<string, ImportRow[]>();
+	for (const r of rows) byKey.set(r.catalogKey, [...(byKey.get(r.catalogKey) ?? []), r]);
+
+	for (const [key, list] of byKey) {
+		const metric = await ensureCatalogMetric(ctx, key, names(key));
+		const existing = await db
+			.select({ id: metricEntries.id, at: metricEntries.measuredAt, value: metricEntries.value })
+			.from(metricEntries)
+			.where(
+				owned(
+					ctx,
+					metricEntries,
+					and(eq(metricEntries.metricId, metric.id), eq(metricEntries.integrationId, integrationId))
+				)
+			);
+		const known = new Map(existing.map((e) => [e.at.getTime(), e]));
+
+		const fresh: ImportRow[] = [];
+		const seen = new Set<number>();
+		for (const r of list) {
+			const t = r.measuredAt.getTime();
+			if (seen.has(t)) continue; // duplicate instant inside the file: first one wins
+			seen.add(t);
+			const old = known.get(t);
+			if (!old) fresh.push(r);
+			else if (Number(old.value) === Number(toDecimal(r.value))) stats.unchanged++;
+			else {
+				await db
+					.update(metricEntries)
+					.set({ value: toDecimal(r.value), note: r.note ?? null })
+					.where(owned(ctx, metricEntries, eq(metricEntries.id, old.id)));
+				stats.updated++;
+			}
+		}
+		for (let i = 0; i < fresh.length; i += CHUNK) {
+			await db.insert(metricEntries).values(
+				fresh.slice(i, i + CHUNK).map((r) =>
+					withOwner(ctx, {
+						metricId: metric.id,
+						integrationId,
+						measuredAt: r.measuredAt,
+						value: toDecimal(r.value),
+						note: r.note ?? null
+					})
+				)
+			);
+		}
+		stats.inserted += fresh.length;
+	}
+	return stats;
 }
