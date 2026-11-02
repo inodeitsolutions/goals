@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { eq, lt } from 'drizzle-orm';
+import { and, eq, lt, ne } from 'drizzle-orm';
 import type { Cookies } from '@sveltejs/kit';
 import { db } from '../db';
 import { sessions, users } from '../db/schema';
@@ -83,4 +83,11 @@ export function setSessionCookie(cookies: Cookies, token: string, expiresAt: Dat
 
 export function clearSessionCookie(cookies: Cookies): void {
 	cookies.delete(SESSION_COOKIE, { path: '/' });
+}
+
+/** After a password change: sign out everywhere except the current browser. */
+export async function invalidateOtherSessions(userId: string, currentToken: string): Promise<void> {
+	await db
+		.delete(sessions)
+		.where(and(eq(sessions.userId, userId), ne(sessions.id, hashToken(currentToken))));
 }

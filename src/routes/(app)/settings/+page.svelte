@@ -32,6 +32,7 @@
 
 <form
 	method="POST"
+	action="?/save"
 	use:enhance={() =>
 		async ({ update }) =>
 			update({ reset: false })}
@@ -73,3 +74,72 @@
 		{/each}
 	</div>
 </div>
+
+<h2 class="mt-8 mb-3 text-xl font-semibold">{m.account_title()}</h2>
+
+<form method="POST" action="?/password" use:enhance class="card flex max-w-md flex-col gap-3">
+	<h3 class="font-medium">{m.password_change()}</h3>
+	<div>
+		<label class="label" for="cur">{m.password_current()}</label>
+		<input
+			class="input"
+			id="cur"
+			name="current"
+			type="password"
+			autocomplete="current-password"
+			required
+		/>
+	</div>
+	<div>
+		<label class="label" for="nxt">{m.password_new()}</label>
+		<input
+			class="input"
+			id="nxt"
+			name="next"
+			type="password"
+			autocomplete="new-password"
+			minlength="10"
+			required
+		/>
+	</div>
+	{#if form && 'passwordError' in form}
+		<p class="text-sm text-red-600">
+			{form.passwordError === 'wrong' ? m.password_wrong() : m.password_too_short()}
+		</p>
+	{/if}
+	{#if form && 'passwordChanged' in form}<p class="text-sm text-emerald-700">
+			{m.password_changed()}
+		</p>{/if}
+	<div><button class="btn">{m.save()}</button></div>
+</form>
+
+<div class="card mt-4 max-w-md">
+	<h3 class="font-medium">{m.export_title()}</h3>
+	<p class="muted my-2">{m.export_desc()}</p>
+	<a class="btn-ghost" href="/settings/export" download>{m.export_button()}</a>
+</div>
+
+<form
+	method="POST"
+	action="?/deleteAccount"
+	class="card mt-4 flex max-w-md flex-col gap-3 border-red-300 dark:border-red-900"
+	use:enhance={({ cancel }) => {
+		if (!confirm(m.delete_account_confirm())) cancel();
+	}}
+>
+	<h3 class="font-medium text-red-700 dark:text-red-400">{m.delete_account_title()}</h3>
+	<p class="muted">{m.delete_account_desc()}</p>
+	<div>
+		<label class="label" for="delpw">{m.password()}</label>
+		<input
+			class="input"
+			id="delpw"
+			name="password"
+			type="password"
+			autocomplete="current-password"
+			required
+		/>
+	</div>
+	{#if form && 'deleteError' in form}<p class="text-sm text-red-600">{m.password_wrong()}</p>{/if}
+	<div><button class="btn-danger">{m.delete_account_button()}</button></div>
+</form>

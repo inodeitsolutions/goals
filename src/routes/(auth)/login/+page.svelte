@@ -31,6 +31,9 @@
 				required
 			/>
 		</div>
+		{#if form?.limited}<p class="text-sm text-red-600">
+				{m.login_rate_limited({ minutes: form.limited })}
+			</p>{/if}
 		{#if form?.error}<p class="text-sm text-red-600">{m.login_error()}</p>{/if}
 		<button class="btn" type="submit">{m.login_submit()}</button>
 	</form>

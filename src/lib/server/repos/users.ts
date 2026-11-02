@@ -54,3 +54,10 @@ export async function updateUserSettings(
 export async function pingDb(): Promise<void> {
 	await db.execute(sql`SELECT 1`);
 }
+
+export async function setPassword(ctx: { userId: string }, newPassword: string): Promise<void> {
+	await db
+		.update(users)
+		.set({ passwordHash: await hash(newPassword) })
+		.where(eq(users.id, ctx.userId));
+}

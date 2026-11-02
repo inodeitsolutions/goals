@@ -34,6 +34,7 @@
 		</div>
 		{#if form?.exists}<p class="text-sm text-red-600">{m.register_error_exists()}</p>{/if}
 		{#if form?.weakPassword}<p class="text-sm text-red-600">{m.register_error_password()}</p>{/if}
+		{#if form?.limited}<p class="text-sm text-red-600">{m.register_rate_limited()}</p>{/if}
 		{#if form?.disabled}<p class="text-sm text-red-600">{m.register_disabled()}</p>{/if}
 		<button class="btn" type="submit">{m.register_submit()}</button>
 	</form>
