@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
-import { sequence, type Handle } from '@sveltejs/kit/hooks';
+import { sequence, type Handle, type ServerInit } from '@sveltejs/kit/hooks';
+import { config } from './lib/server/config';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import {
@@ -8,6 +9,16 @@ import {
 	setSessionCookie,
 	validateSession
 } from './lib/server/auth/session';
+
+/** Containers set RUN_MIGRATIONS=true so a deploy always starts on the current schema. */
+export const init: ServerInit = async () => {
+	if (!config().RUN_MIGRATIONS) return;
+	const [{ db }, { runMigrations }] = await Promise.all([
+		import('./lib/server/db'),
+		import('./lib/server/db/migrate')
+	]);
+	await runMigrations(db);
+};
 
 const handleParaglide: Handle = ({ event, resolve }) =>
 	paraglideMiddleware(event.request, ({ request, locale }) =>

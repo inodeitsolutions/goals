@@ -10,6 +10,7 @@ const schema = z.object({
 	ENCRYPTION_KEY: z.string().optional(),
 	REGISTRATION_ENABLED: bool,
 	ENABLE_EXAMPLE_INTEGRATION: bool,
+	RUN_MIGRATIONS: bool,
 	LOG_LEVEL: z.string().default('info')
 });
 

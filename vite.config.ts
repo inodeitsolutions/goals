@@ -38,7 +38,19 @@ export default defineConfig({
 					name: 'server',
 					environment: 'node',
 					include: ['src/**/*.{test,spec}.{js,ts}'],
-					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}']
+					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.db.test.ts']
+				}
+			},
+			{
+				extends: './vite.config.ts',
+				test: {
+					name: 'db',
+					environment: 'node',
+					include: ['src/**/*.db.test.ts'],
+					globalSetup: ['src/test/db-global-setup.ts'],
+					setupFiles: ['src/test/db-env.ts'],
+					fileParallelism: false,
+					testTimeout: 30_000
 				}
 			}
 		]
