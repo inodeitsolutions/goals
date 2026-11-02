@@ -10,7 +10,17 @@ import {
 	setGoalStatus,
 	setPhaseCompleted
 } from '../../../../lib/server/repos/goals';
+import { getModule } from '../../../../lib/server/integrations/registry';
+import { getIntegration, listIntegrations } from '../../../../lib/server/repos/integrations';
 import { linkMetricToGoal, listMetrics, unlinkMetric } from '../../../../lib/server/repos/metrics';
+import {
+	addRule,
+	deleteRule,
+	listContainers,
+	listOpenTasks,
+	listRules
+} from '../../../../lib/server/repos/tasks';
+import { rebuildLinks } from '../../../../lib/server/services/links';
 import { NotFoundError } from '../../../../lib/server/repos/scope';
 import { summarizeGoal } from '../../../../lib/server/services/goal-summary';
 import type { Actions, PageServerLoad } from './$types';
@@ -19,15 +29,55 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const ctx = { userId: locals.user!.id };
 	const goal = await getGoal(ctx, params.id);
 	if (!goal) error(404);
-	const [summary, notes, allMetrics] = await Promise.all([
-		summarizeGoal(ctx, goal),
+	const opts = { timezone: locals.user!.timezone, weekStart: locals.user!.weekStart };
+	const [summary, notes, allMetrics, rules, containers, openTasks, accounts] = await Promise.all([
+		summarizeGoal(ctx, goal, opts),
 		listNotes(ctx, goal.id),
-		listMetrics(ctx)
+		listMetrics(ctx),
+		listRules(ctx, goal.id),
+		listContainers(ctx),
+		listOpenTasks(ctx),
+		listIntegrations(ctx)
 	]);
 	const linked = new Set(summary.metrics.map((x) => x.metric.id));
+
+	// Only accounts whose provider can bind goals to tasks are offered in the rule form.
+	const ruleAccounts = accounts.flatMap((a) => {
+		const mod = getModule(a.providerId);
+		if (!mod || mod.manifest.ruleTypes.length === 0) return [];
+		return [
+			{
+				id: a.id,
+				label: a.label,
+				ruleTypes: mod.manifest.ruleTypes.map((r) => ({ id: r.id, input: r.input })),
+				containers: containers
+					.filter((c) => c.integrationId === a.id)
+					.map((c) => ({ kind: c.kind, externalId: c.externalId, name: c.name })),
+				tasks: openTasks
+					.filter((t) => t.integrationId === a.id)
+					.map((t) => ({ id: t.id, title: t.title }))
+			}
+		];
+	});
+
+	// Human-readable description of each saved rule (container/task names instead of ids).
+	const ruleViews = rules.map((r) => {
+		const acc = ruleAccounts.find((a) => a.id === r.integrationId);
+		const input = acc?.ruleTypes.find((t) => t.id === r.ruleType)?.input;
+		const value = input ? String(r.params[input.param] ?? '') : '';
+		const name =
+			input?.kind === 'container'
+				? (acc?.containers.find((c) => c.kind === input.containerKind && c.externalId === value)
+						?.name ?? value)
+				: (acc?.tasks.find((t) => t.id === value)?.title ?? value);
+		return { id: r.id, ruleType: r.ruleType, phaseId: r.phaseId, account: acc?.label ?? '', name };
+	});
+
 	return {
 		summary,
 		notes,
+		ruleAccounts,
+		rules: ruleViews,
 		linkable: allMetrics
 			.filter((x) => !linked.has(x.id))
 			.map((x) => ({
@@ -94,6 +144,35 @@ export const actions: Actions = {
 			if (e instanceof NotFoundError) return fail(404, { linkInvalid: true });
 			throw e;
 		}
+	},
+	ruleAdd: async ({ request, locals, params }) => {
+		const ctx = { userId: locals.user!.id };
+		const f = Object.fromEntries(await request.formData());
+		const integration = await getIntegration(ctx, String(f.integrationId));
+		const def =
+			integration &&
+			getModule(integration.providerId)?.manifest.ruleTypes.find((r) => r.id === f.ruleType);
+		if (!integration || !def || !f.value) return fail(400, { ruleInvalid: true });
+		const parsed = def.paramsSchema.safeParse({ [def.input.param]: String(f.value) });
+		if (!parsed.success) return fail(400, { ruleInvalid: true });
+		try {
+			await addRule(ctx, {
+				goalId: params.id,
+				phaseId: f.phaseId ? String(f.phaseId) : null,
+				integrationId: integration.id,
+				ruleType: def.id,
+				params: parsed.data
+			});
+		} catch (e) {
+			if (e instanceof NotFoundError) return fail(404, { ruleInvalid: true });
+			throw e;
+		}
+		await rebuildLinks(ctx, integration.id);
+	},
+	ruleDelete: async ({ request, locals }) => {
+		const ctx = { userId: locals.user!.id };
+		const integrationId = await deleteRule(ctx, String((await request.formData()).get('id')));
+		if (integrationId) await rebuildLinks(ctx, integrationId);
 	},
 	unlink: async ({ request, locals }) => {
 		await unlinkMetric({ userId: locals.user!.id }, String((await request.formData()).get('id')));

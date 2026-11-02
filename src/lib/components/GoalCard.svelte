@@ -4,7 +4,7 @@
 	import { metricName } from '../metric-labels';
 	import type { GoalSummary } from '../server/services/goal-summary';
 
-	let { s }: { s: GoalSummary } = $props();
+	let { s }: { s: GoalSummary & { openCount: number; completedCount: number } } = $props();
 
 	const typeLabel = $derived(
 		s.type === 'metric' ? m.type_metric() : s.type === 'project' ? m.type_project() : m.type_area()
@@ -68,6 +68,16 @@
 			{/if}
 		</div>
 	{/each}
+
+	{#if s.type === 'area'}
+		<div class="muted">
+			{m.area_open_count({ n: s.openCount })} · {m.area_done_week({ n: s.doneThisWeek })}
+		</div>
+	{:else if s.openCount + s.completedCount > 0}
+		<div class="muted">
+			{m.tasks_progress({ done: s.completedCount, total: s.openCount + s.completedCount })}
+		</div>
+	{/if}
 
 	{#if s.type === 'project' && s.phases.length}
 		<div class="muted">{m.phases_done({ done: donePhases, total: s.phases.length })}</div>

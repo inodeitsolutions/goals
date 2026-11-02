@@ -2,6 +2,9 @@ import { ProviderAuthError, ProviderRateLimitError } from '../sdk';
 
 export const TODOIST_BASE = 'https://api.todoist.com/api/v1';
 
+/** Overridable (TODOIST_BASE_URL) for local end-to-end tests against a fake server. */
+export const todoistBase = () => process.env.TODOIST_BASE_URL || TODOIST_BASE;
+
 export class TodoistHttpError extends Error {
 	constructor(public status: number) {
 		super(`todoist http ${status}`); // status only: response bodies may contain user data
@@ -41,7 +44,7 @@ export class TodoistClient {
 		if (wait > 0) await new Promise((r) => setTimeout(r, wait));
 		this.last = Date.now();
 
-		const url = new URL(TODOIST_BASE + path);
+		const url = new URL(todoistBase() + path);
 		for (const [k, v] of Object.entries(query ?? {}))
 			if (v !== undefined) url.searchParams.set(k, String(v));
 		const res = await (this.opts.fetchFn ?? fetch)(url, {

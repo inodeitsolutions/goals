@@ -1,5 +1,7 @@
 import { isTargetReached, metricProgress, ratioDone } from '../../core/progress';
 import { cardStatus, isMetricBehind, phaseStatus } from '../../core/status';
+import { startOfWeek } from '../../core/time';
+import { listGoalTasks, type LinkedTask } from '../repos/tasks';
 import { computeTrend } from '../../core/trend';
 import type { CardStatus, GoalType, PhaseStatus } from '../../core/types';
 import { type Goal, latestNoteAt, listPhases } from '../repos/goals';
@@ -35,6 +37,8 @@ export interface MetricSummary {
 
 export interface PhaseSummary {
 	id: string;
+	taskDone: number;
+	taskTotal: number;
 	title: string;
 	startDate: string | null;
 	dueDate: string;
@@ -51,8 +55,21 @@ export interface GoalSummary {
 	nextDeadline: string | null;
 	metrics: MetricSummary[];
 	phases: PhaseSummary[];
+	/** Tasks linked through rules (any goal type). Open ones are ordered by priority, then due. */
+	openTasks: LinkedTask[];
+	completedTasks: LinkedTask[];
+	doneThisWeek: number;
 	idleDays: number | null;
 }
+
+export interface SummaryOptions {
+	now?: Date;
+	timezone: string;
+	weekStart: number;
+}
+
+const byUrgency = (a: LinkedTask, b: LinkedTask) =>
+	b.priority - a.priority || (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999');
 
 const parseDay = (d: string) => new Date(`${d}T00:00:00Z`);
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -116,9 +133,19 @@ async function summarizeMetric(
 export async function summarizeGoal(
 	ctx: UserContext,
 	goal: Goal,
-	now = new Date()
+	{ now = new Date(), timezone, weekStart }: SummaryOptions
 ): Promise<GoalSummary> {
 	const noteAt = await latestNoteAt(ctx, goal.id);
+	const linked = await listGoalTasks(ctx, goal.id);
+	const openTasks = linked.filter((t) => t.status === 'open').sort(byUrgency);
+	const completedTasks = linked
+		.filter((t) => t.status === 'completed')
+		.sort((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0));
+	const weekStartAt = startOfWeek(now, timezone, weekStart === 0 ? 0 : 1);
+	const doneThisWeek = completedTasks.filter(
+		(t) => t.completedAt && t.completedAt >= weekStartAt
+	).length;
+
 	const base = {
 		goal,
 		type: goal.type,
@@ -129,8 +156,8 @@ export async function summarizeGoal(
 	let progress: number | null = null;
 	let behind = false;
 	let hasData = true;
-	let lastActivity: Date | null = max([noteAt]);
-	let nextDeadline: string | null = goal.targetDate;
+	let lastActivity: Date | null = max([noteAt, ...completedTasks.map((t) => t.completedAt)]);
+	let nextDeadline: string | null;
 
 	if (goal.type === 'metric') {
 		const links = await listGoalMetrics(ctx, goal.id);
@@ -151,25 +178,36 @@ export async function summarizeGoal(
 		nextDeadline = dl[0] ?? goal.targetDate;
 	} else if (goal.type === 'project') {
 		const phases = await listPhases(ctx, goal.id);
-		base.phases = phases.map((p) => ({
-			id: p.id,
-			title: p.title,
-			startDate: p.startDate,
-			dueDate: p.dueDate,
-			done: p.completedAt !== null,
-			status: phaseStatus(
-				{
-					startDate: p.startDate ? parseDay(p.startDate) : null,
-					dueDate: parseDay(p.dueDate),
-					completedAt: p.completedAt,
-					progress: null
-				},
-				now
-			)
-		}));
-		const done = base.phases.filter((p) => p.done).length;
-		hasData = phases.length > 0;
-		progress = hasData ? ratioDone(done, phases.length) : null;
+		base.phases = phases.map((p) => {
+			const mine = linked.filter((t) => t.phaseId === p.id);
+			const taskDone = mine.filter((t) => t.status === 'completed').length;
+			return {
+				id: p.id,
+				title: p.title,
+				startDate: p.startDate,
+				dueDate: p.dueDate,
+				done: p.completedAt !== null,
+				taskDone,
+				taskTotal: mine.length,
+				status: phaseStatus(
+					{
+						startDate: p.startDate ? parseDay(p.startDate) : null,
+						dueDate: parseDay(p.dueDate),
+						completedAt: p.completedAt,
+						progress: mine.length ? ratioDone(taskDone, mine.length) : null
+					},
+					now
+				)
+			};
+		});
+		const phasesDone = base.phases.filter((p) => p.done).length;
+		hasData = phases.length > 0 || linked.length > 0;
+		// Linked tasks are the truer measure; without any, fall back to completed phases.
+		progress = linked.length
+			? ratioDone(completedTasks.length, linked.length)
+			: phases.length
+				? ratioDone(phasesDone, phases.length)
+				: null;
 		behind = base.phases.some((p) => p.status === 'late' || p.status === 'at_risk');
 		lastActivity = max([lastActivity, ...phases.map((p) => p.completedAt)]);
 		const open = base.phases
@@ -177,6 +215,13 @@ export async function summarizeGoal(
 			.map((p) => p.dueDate)
 			.sort();
 		nextDeadline = open[0] ?? goal.targetDate;
+	} else {
+		// Ongoing area: no progress bar; the nearest open-task deadline is the "next deadline".
+		const due = openTasks
+			.map((t) => t.dueDate)
+			.filter((d): d is string => !!d)
+			.sort();
+		nextDeadline = due[0] ?? null;
 	}
 
 	// A goal that has data counts as active since its creation, so it is not flagged idle on day
@@ -199,6 +244,9 @@ export async function summarizeGoal(
 		status,
 		progress,
 		nextDeadline: nextDeadline ? isoDay(parseDay(nextDeadline)) : null,
+		openTasks,
+		completedTasks,
+		doneThisWeek,
 		idleDays
 	};
 }

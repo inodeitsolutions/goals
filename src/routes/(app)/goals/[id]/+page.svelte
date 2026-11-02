@@ -4,6 +4,7 @@
 	import MetricChart from '../../../../lib/components/MetricChart.svelte';
 	import { fmtDate, fmtDateTime, fmtNumber } from '../../../../lib/format';
 	import { metricName } from '../../../../lib/metric-labels';
+	import * as messages from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -24,6 +25,30 @@
 		on_track: 'badge-ok',
 		upcoming: 'badge-idle'
 	} as const;
+
+	const kindLookup = messages as unknown as Record<string, (() => string) | undefined>;
+	const ruleKind = (id: string) => kindLookup[`rule_kind_${id}`]?.() ?? id;
+
+	// Rule form state: pick account -> rule type -> value (container or task).
+	let ruleAccountId = $state('');
+	let ruleTypeId = $state('');
+	const account = $derived(
+		data.ruleAccounts.find((a) => a.id === ruleAccountId) ?? data.ruleAccounts[0]
+	);
+	const ruleType = $derived(
+		account?.ruleTypes.find((r) => r.id === ruleTypeId) ?? account?.ruleTypes[0]
+	);
+	const valueOptions = $derived.by(() => {
+		const input = ruleType?.input;
+		if (!account || !input) return [];
+		return input.kind === 'container'
+			? account.containers
+					.filter((c) => c.kind === input.containerKind)
+					.map((c) => ({ value: c.externalId, label: c.name }))
+			: account.tasks.map((t) => ({ value: t.id, label: t.title }));
+	});
+	const phaseName = (id: string | null) => s.phases.find((p) => p.id === id)?.title;
+	const prioLabel = (p: number) => `P${5 - p}`; // Todoist shows 4 (highest) as p1
 
 	// Metrics sharing a group (blood pressure) are drawn on one chart.
 	const chartGroups = $derived.by(() => {
@@ -146,7 +171,10 @@
 			<div class="card flex flex-wrap items-center justify-between gap-2">
 				<div>
 					<div class="font-medium {p.done ? 'line-through opacity-60' : ''}">{p.title}</div>
-					<div class="muted">{m.next_deadline({ date: fmtDate(p.dueDate) })}</div>
+					<div class="muted">
+						{m.next_deadline({ date: fmtDate(p.dueDate) })}
+						{#if p.taskTotal}· {m.tasks_progress({ done: p.taskDone, total: p.taskTotal })}{/if}
+					</div>
 				</div>
 				<div class="flex items-center gap-2">
 					<span class="badge {phaseBadge[p.status]}">{phaseLabel[p.status]}</span>
@@ -180,9 +208,107 @@
 	</section>
 {/if}
 
-{#if g.type === 'area'}
-	<p class="muted mb-6">{m.area_tasks_later()}</p>
-{/if}
+<section class="mb-6 flex flex-col gap-3">
+	<h2 class="text-lg font-semibold">{m.tasks_section()}</h2>
+
+	{#if s.openTasks.length + s.completedTasks.length === 0}
+		<p class="muted">{m.tasks_none()}</p>
+	{/if}
+	{#if s.openTasks.length}
+		<h3 class="muted mt-1">{m.tasks_open()} ({s.openTasks.length})</h3>
+		<ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+			{#each s.openTasks as t (t.id)}
+				<li class="flex items-center justify-between gap-2 py-2">
+					<div>
+						{#if t.url}<a
+								class="hover:underline"
+								href={t.url}
+								target="_blank"
+								rel="noopener noreferrer">{t.title}</a
+							>{:else}{t.title}{/if}
+						{#if t.phaseId}<span class="muted ml-2">{phaseName(t.phaseId)}</span>{/if}
+					</div>
+					<div class="muted shrink-0 text-right">
+						{#if t.dueDate}{m.task_due({ date: fmtDate(t.dueDate) })} ·
+						{/if}{prioLabel(t.priority)}
+					</div>
+				</li>
+			{/each}
+		</ul>
+	{/if}
+	{#if s.completedTasks.length}
+		<details>
+			<summary class="muted cursor-pointer">{m.tasks_done()} ({s.completedTasks.length})</summary>
+			<ul class="mt-1 divide-y divide-neutral-200 dark:divide-neutral-800">
+				{#each s.completedTasks.slice(0, 50) as t (t.id)}
+					<li class="flex items-center justify-between gap-2 py-1.5 opacity-70">
+						<span class="line-through">{t.title}</span>
+						{#if t.completedAt}<span class="muted">{fmtDate(t.completedAt)}</span>{/if}
+					</li>
+				{/each}
+			</ul>
+		</details>
+	{/if}
+
+	<h3 class="mt-2 font-medium">{m.rules_section()}</h3>
+	{#if data.rules.length === 0}<p class="muted">{m.rules_none()}</p>{/if}
+	<ul class="flex flex-col gap-2">
+		{#each data.rules as r (r.id)}
+			<li class="card flex items-center justify-between gap-2 py-2">
+				<div class="text-sm">
+					<span class="muted">{r.account} · {ruleKind(r.ruleType)}:</span>
+					<span class="font-medium">{r.name}</span>
+					{#if r.phaseId}<span class="muted">
+							· {m.rule_scope_phase({ phase: phaseName(r.phaseId) ?? '' })}</span
+						>{/if}
+				</div>
+				<form method="POST" action="?/ruleDelete" use:enhance>
+					<input type="hidden" name="id" value={r.id} />
+					<button class="muted hover:underline">{m.rule_remove()}</button>
+				</form>
+			</li>
+		{/each}
+	</ul>
+
+	{#if data.ruleAccounts.length === 0}
+		<p class="muted">
+			{m.rule_needs_integration()}
+			<a class="underline" href="/integrations">{m.nav_integrations()}</a>
+		</p>
+	{:else}
+		<form method="POST" action="?/ruleAdd" use:enhance class="card grid gap-3 sm:grid-cols-4">
+			<div>
+				<label class="label" for="rIntegration">{m.rule_integration()}</label>
+				<select class="input" id="rIntegration" name="integrationId" bind:value={ruleAccountId}>
+					{#each data.ruleAccounts as a (a.id)}<option value={a.id}>{a.label}</option>{/each}
+				</select>
+			</div>
+			<div>
+				<label class="label" for="rType">{m.rule_type()}</label>
+				<select class="input" id="rType" name="ruleType" bind:value={ruleTypeId}>
+					{#each account?.ruleTypes ?? [] as t (t.id)}<option value={t.id}>{ruleKind(t.id)}</option
+						>{/each}
+				</select>
+			</div>
+			<div class={g.type === 'project' && s.phases.length ? '' : 'sm:col-span-2'}>
+				<label class="label" for="rValue">{m.rule_value()}</label>
+				<select class="input" id="rValue" name="value" required>
+					{#each valueOptions as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+				</select>
+			</div>
+			{#if g.type === 'project' && s.phases.length}
+				<div>
+					<label class="label" for="rPhase">{m.rule_phase()}</label>
+					<select class="input" id="rPhase" name="phaseId">
+						<option value="">{m.rule_phase_goal()}</option>
+						{#each s.phases as p (p.id)}<option value={p.id}>{p.title}</option>{/each}
+					</select>
+				</div>
+			{/if}
+			<div class="sm:col-span-4"><button class="btn">{m.rule_add()}</button></div>
+		</form>
+	{/if}
+</section>
 
 <section class="mb-6 flex flex-col gap-3">
 	<h2 class="text-lg font-semibold">{m.notes_section()}</h2>

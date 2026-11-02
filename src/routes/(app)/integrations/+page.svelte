@@ -13,6 +13,14 @@
 				? m.import_unrecognized()
 				: '!';
 
+	const errorLine = (e: string) =>
+		e === 'auth' ? m.integration_err_auth() : e === 'rate_limited' ? m.integration_err_rate() : e;
+
+	let selected = $state('');
+	const selectedManifest = $derived(
+		data.available.find((p) => p.id === selected) ?? data.available[0]
+	);
+
 	function warningText(w: string): string {
 		const [code, arg] = w.split(':');
 		return code === 'bp_weekly_range' ? m.warn_bp_weekly_range({ n: Number(arg) }) : w;
@@ -53,9 +61,13 @@
 						? m.integration_last_import({ date: fmtDateTime(a.lastSyncAt, data.user.timezone) })
 						: m.integration_never()}
 				</p>
-				{#if a.lastError}<p class="text-sm text-red-600">
-						{m.integration_last_error({ error: a.lastError })}
-					</p>{/if}
+				{#if a.lastError}
+					<p class="text-sm text-red-600">{errorLine(a.lastError)}</p>
+				{:else if a.scheduled && a.nextSyncAt}
+					<p class="muted">
+						{m.integration_next_sync({ date: fmtDateTime(a.nextSyncAt, data.user.timezone) })}
+					</p>
+				{/if}
 			{/if}
 
 			{#if a.module?.canUpload}
@@ -105,6 +117,38 @@
 						{m.import_no_files()}
 					</p>{/if}
 			{/if}
+			{#if a.scheduled}
+				<div class="flex flex-wrap items-center gap-2">
+					<form method="POST" action="?/sync" use:enhance>
+						<input type="hidden" name="id" value={a.id} />
+						<button class="btn-ghost">{m.integration_sync_now()}</button>
+					</form>
+					{#if form && 'syncFor' in form && form.syncFor === a.id}
+						<span class="muted">
+							{form.outcome === 'ok'
+								? m.integration_sync_ok()
+								: form.outcome === 'busy'
+									? m.integration_sync_busy()
+									: m.integration_sync_failed()}
+						</span>
+					{/if}
+				</div>
+				<form method="POST" action="?/token" use:enhance class="flex flex-wrap items-center gap-2">
+					<input type="hidden" name="id" value={a.id} />
+					<input
+						class="input max-w-xs"
+						type="password"
+						name="token"
+						autocomplete="off"
+						placeholder={m.integration_token()}
+						required
+					/>
+					<button class="btn-ghost">{m.integration_token_replace()}</button>
+					{#if form && 'tokenFor' in form && form.tokenFor === a.id}
+						<span class="text-sm text-red-600">{m.integration_token_invalid()}</span>
+					{/if}
+				</form>
+			{/if}
 		</section>
 	{/each}
 </div>
@@ -113,14 +157,27 @@
 	<form method="POST" action="?/add" use:enhance class="card grid max-w-xl gap-3 sm:grid-cols-3">
 		<div>
 			<label class="label" for="providerId">{m.integration_provider()}</label>
-			<select class="input" id="providerId" name="providerId">
+			<select class="input" id="providerId" name="providerId" bind:value={selected}>
 				{#each data.available as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
 			</select>
 		</div>
 		<div class="sm:col-span-2">
 			<label class="label" for="ilabel">{m.integration_label()}</label>
-			<input class="input" id="ilabel" name="label" required value="Garmin" />
+			<input class="input" id="ilabel" name="label" required value={selectedManifest?.name ?? ''} />
 		</div>
+		{#if selectedManifest?.authType === 'api_token'}
+			<div class="sm:col-span-3">
+				<label class="label" for="token">{m.integration_token()}</label>
+				<input class="input" id="token" name="token" type="password" autocomplete="off" required />
+				<p class="muted mt-1">{m.integration_token_help()}</p>
+			</div>
+		{/if}
+		{#if form && 'tokenInvalid' in form && !('tokenFor' in form)}
+			<p class="text-sm text-red-600 sm:col-span-3">{m.integration_token_invalid()}</p>
+		{/if}
+		{#if form && 'started' in form}<p class="muted sm:col-span-3">
+				{m.integration_first_sync()}
+			</p>{/if}
 		<div class="sm:col-span-3"><button class="btn">{m.integration_add()}</button></div>
 	</form>
 {/if}

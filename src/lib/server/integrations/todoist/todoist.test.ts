@@ -6,7 +6,7 @@ import { TODOIST_BASE } from './client';
 import { todoist } from './index';
 
 const server = setupServer();
-beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
@@ -40,7 +40,10 @@ const FULL = {
 	labels: [{ id: 'l1', name: 'goal-exam' }]
 };
 
-function mockFull(syncBodies: unknown[] = [], completed: unknown[] = [{ items: [] }]) {
+function mockFull(
+	syncBodies: unknown[] = [],
+	completed: Record<string, unknown>[] = [{ items: [] }]
+) {
 	let page = 0;
 	server.use(
 		http.post(`${TODOIST_BASE}/sync`, async ({ request }) => {
@@ -49,7 +52,7 @@ function mockFull(syncBodies: unknown[] = [], completed: unknown[] = [{ items: [
 			return HttpResponse.json(FULL);
 		}),
 		http.get(`${TODOIST_BASE}/tasks/completed/by_completion_date`, () =>
-			HttpResponse.json(completed[Math.min(page++, completed.length - 1)])
+			HttpResponse.json(completed[Math.min(page++, completed.length - 1)] as never)
 		)
 	);
 }
@@ -159,9 +162,9 @@ describe('todoist errors', () => {
 				() => new HttpResponse('secret task titles', { status: 502 })
 			)
 		);
-		const err = await provider()
+		const err = (await provider()
 			.tasks!.syncTasks(null)
-			.catch((e) => e as Error);
+			.catch((e: unknown) => e)) as Error;
 		expect(err.message).toBe('todoist http 502');
 	});
 	it('verify() checks the token', async () => {

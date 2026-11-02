@@ -8,14 +8,19 @@ import {
 	toPublicManifest
 } from '../../../lib/server/integrations/registry';
 import { UnrecognizedFormatError } from '../../../lib/server/integrations/garmin-csv/parse';
+import { encryptJson } from '../../../lib/server/crypto';
+import { ProviderAuthError } from '../../../lib/server/integrations/sdk';
 import {
 	createIntegration,
 	deleteIntegration,
 	getIntegration,
 	listIntegrations,
 	LOCAL_PROVIDER_ID,
-	recordSyncRun
+	recordSyncRun,
+	saveCredentials,
+	setSyncState
 } from '../../../lib/server/repos/integrations';
+import { syncIntegration } from '../../../lib/server/sync/runner';
 import { importEntries } from '../../../lib/server/repos/metrics';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -25,9 +30,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	const ctx = { userId: locals.user!.id };
 	const rows = await listIntegrations(ctx);
 	return {
-		// Only account-less / token-less providers can be added until credential storage exists.
+		// OAuth2 flows are not implemented yet; token and file based providers can be added.
 		available: listModules()
-			.filter((m) => m.manifest.id !== LOCAL_PROVIDER_ID && m.manifest.auth.type === 'none')
+			.filter((m) => m.manifest.id !== LOCAL_PROVIDER_ID && m.manifest.auth.type !== 'oauth2')
 			.map(toPublicManifest),
 		accounts: rows.map((r) => ({
 			id: r.id,
@@ -35,6 +40,8 @@ export const load: PageServerLoad = async ({ locals }) => {
 			label: r.label,
 			lastSyncAt: r.lastSyncAt,
 			lastError: r.lastError,
+			nextSyncAt: r.nextSyncAt,
+			scheduled: r.syncIntervalMin > 0,
 			module: getModule(r.providerId) ? toPublicManifest(getModule(r.providerId)!) : null
 		}))
 	};
@@ -42,21 +49,85 @@ export const load: PageServerLoad = async ({ locals }) => {
 
 export const actions: Actions = {
 	add: async ({ request, locals }) => {
+		const ctx = { userId: locals.user!.id };
+		const form = Object.fromEntries(await request.formData());
 		const parsed = z
-			.object({ providerId: z.string().min(1), label: z.string().trim().min(1).max(255) })
-			.safeParse(Object.fromEntries(await request.formData()));
+			.object({
+				providerId: z.string().min(1),
+				label: z.string().trim().min(1).max(255),
+				token: z.string().trim().max(500).optional()
+			})
+			.safeParse(form);
 		const mod = parsed.success ? getModule(parsed.data.providerId) : undefined;
 		if (
 			!parsed.success ||
 			!mod ||
 			mod.manifest.id === LOCAL_PROVIDER_ID ||
-			mod.manifest.auth.type !== 'none'
+			mod.manifest.auth.type === 'oauth2'
 		)
 			return fail(400, { addInvalid: true });
-		await createIntegration(
-			{ userId: locals.user!.id },
-			{ providerId: mod.manifest.id, label: parsed.data.label, authType: mod.manifest.auth.type }
-		);
+
+		if (mod.manifest.auth.type === 'none') {
+			await createIntegration(ctx, {
+				providerId: mod.manifest.id,
+				label: parsed.data.label,
+				authType: 'none'
+			});
+			return;
+		}
+
+		const token = parsed.data.token;
+		if (!token) return fail(400, { tokenInvalid: true });
+		try {
+			await mod
+				.createProvider({ config: {}, credentials: { token }, timezone: locals.user!.timezone })
+				.verify?.();
+		} catch (e) {
+			if (e instanceof ProviderAuthError) return fail(400, { tokenInvalid: true });
+			throw e;
+		}
+		const id = await createIntegration(ctx, {
+			providerId: mod.manifest.id,
+			label: parsed.data.label,
+			authType: mod.manifest.auth.type,
+			credentialsEnc: encryptJson({ token }),
+			syncIntervalMin: 15
+		});
+		// First import can take a while; don't hold the request. The scheduler retries if this dies.
+		void syncIntegration(ctx, id).catch(() => undefined);
+		return { started: id };
+	},
+
+	token: async ({ request, locals }) => {
+		const ctx = { userId: locals.user!.id };
+		const form = await request.formData();
+		const integration = await getIntegration(ctx, String(form.get('id')));
+		const mod = integration && getModule(integration.providerId);
+		const token = String(form.get('token') ?? '').trim();
+		if (!integration || !mod || !token)
+			return fail(400, { tokenInvalid: true, tokenFor: String(form.get('id')) });
+		try {
+			await mod
+				.createProvider({
+					config: integration.config,
+					credentials: { token },
+					timezone: locals.user!.timezone
+				})
+				.verify?.();
+		} catch (e) {
+			if (e instanceof ProviderAuthError)
+				return fail(400, { tokenInvalid: true, tokenFor: integration.id });
+			throw e;
+		}
+		await saveCredentials(ctx, integration.id, encryptJson({ token }));
+		await setSyncState(ctx, integration.id, { nextSyncAt: new Date() });
+		void syncIntegration(ctx, integration.id).catch(() => undefined);
+	},
+
+	sync: async ({ request, locals }) => {
+		const id = String((await request.formData()).get('id'));
+		const outcome = await syncIntegration({ userId: locals.user!.id }, id);
+		return { syncFor: id, outcome };
 	},
 
 	remove: async ({ request, locals }) => {

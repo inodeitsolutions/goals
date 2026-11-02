@@ -48,11 +48,28 @@ export async function getIntegration(
 
 export async function createIntegration(
 	ctx: UserContext,
-	input: { providerId: string; label: string; authType: string; config?: Record<string, unknown> }
+	input: {
+		providerId: string;
+		label: string;
+		authType: string;
+		config?: Record<string, unknown>;
+		credentialsEnc?: string;
+		/** 0 = never scheduled (manual / file based) */
+		syncIntervalMin?: number;
+	}
 ): Promise<string> {
+	const interval = input.syncIntervalMin ?? 0;
 	const [res] = await db
 		.insert(integrations)
-		.values(withOwner(ctx, { ...input, config: input.config ?? {}, syncIntervalMin: 0 }))
+		.values(
+			withOwner(ctx, {
+				...input,
+				config: input.config ?? {},
+				syncIntervalMin: interval,
+				// due immediately, so the scheduler picks the first sync up even if the request dies
+				nextSyncAt: interval > 0 ? new Date() : null
+			})
+		)
 		.$returningId();
 	return res.id;
 }
