@@ -39,10 +39,14 @@ SvelteKit 3 (Svelte 5 runes, adapter-node) · TypeScript strict · MariaDB 11.4 
 - Don't add features that were not requested; keep it simple.
 - Paraglide's inlang plugins load from jsDelivr at compile time, so a build needs internet.
 
+## Sync engine (`src/lib/server/sync/`)
+
+Scheduler (60 s tick, started from `hooks.server.ts` `init`, `SYNC_ENABLED`) -> `findDue` -> `syncIntegration` (also used by the "Sync now" button). Per-integration atomic DB lease (`lease_until`) makes it safe with several replicas. Failures: auth -> `nextSyncAt=null` until a new token; rate limit -> Retry-After; other -> exponential backoff 1 min..6 h with jitter. Tasks are upserted via `external_refs` (idempotent); `services/links.ts` rebuilds `goal_task_links` from link rules (a phase rule wins over a goal rule). Tokens: AES-256-GCM (`crypto.ts`, `ENCRYPTION_KEY`). `TODOIST_BASE_URL` overrides the API base for local fake-server tests.
+
 ## Garmin data
 
 No official API for individuals, so data comes from Garmin Connect CSV exports via the `garmin-csv` integration (`integrations/garmin-csv/parse.ts`; format is detected from the header). Supported: weight/body composition, blood pressure (weekly min-max ranges, midpoint imported, range kept in the entry note), resting HR (weekly), VO2 max and Endurance Score (monthly). Imports are idempotent (unique metric+instant+integration). Real exports are git-ignored (`*-garmin.csv`); tests use synthetic files in the same layout. New report types need a new parser branch.
 
 ## Status
 
-Phase 1 done. Phase 2a (Garmin CSV import + Integrations screen) done. Next 2b: sync engine, Todoist. See `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).
+Phases 1, 2a (Garmin CSV) and 2b (crypto, sync engine, Todoist read-only, link rules, linked tasks) done. Next: phase 3 (create/complete tasks from the app, phase timeline). See `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).

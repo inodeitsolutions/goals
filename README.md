@@ -2,7 +2,7 @@
 
 Personal goals tracker (PWA): metric goals, project goals with phases, and ongoing areas. It sits on top of Todoist rather than replacing it. Self-hosted, multi-user data model.
 
-Status: Phase 1 (goals, metrics, charts, dashboard, quick entry, integration framework). Sync, Todoist, CSV import, weekly review and deployment come in later phases.
+Status: goals, metrics, charts, dashboard, quick entry, Garmin CSV import, Todoist sync (read-only) with goal/phase link rules. Creating tasks from the app, weekly review, PWA and deployment come in later phases.
 
 ## Local development
 
@@ -17,6 +17,14 @@ pnpm dev                          # http://localhost:5173, create an account on 
 ```
 
 Tests: `pnpm test` (no DB), `pnpm test:db` (needs `db-test`), `pnpm test:db:mysql` (`docker compose -f docker-compose.dev.yml --profile mysql up -d db-test-mysql`).
+
+## Todoist
+
+Settings → Integrations → Developer → copy the API token. In the app: Integrations → add account → Todoist → paste the token. It is verified, stored encrypted (needs `ENCRYPTION_KEY`) and synced every 15 minutes; "Sync now" forces a sync. Then open a goal and add a link rule (project, section, label or a single task). Todoist stays the source of truth for tasks.
+
+## Garmin
+
+Garmin Connect has no personal API. Export CSV reports (weight, blood pressure, resting HR, VO2 max, Endurance Score) and upload them under Integrations → Garmin Connect (CSV). Re-importing is safe.
 
 ## Configuration
 

@@ -28,7 +28,9 @@ export const myProvider: IntegrationModule = {
 
 ## 3. Implement capabilities
 
-- **TaskProvider**: `listContainers()` (projects/labels/sections for the rule pickers), `syncTasks(cursor)` returning `{ upserts, deletedExternalIds, nextCursor }` (incremental when the API allows), optional `createTask(draft)` / `completeTask(externalId)`.
+- **TaskProvider**: `syncTasks(cursor)` returns `{ upserts, deletedExternalIds, containers, deletedContainers, fullSnapshot, nextCursor }`. `containers` (projects/labels/sections) feed the rule pickers. Be incremental when the API allows: the runner stores `nextCursor` and passes it back. Set `fullSnapshot: true` only when `upserts` is the complete set of OPEN tasks; the runner then soft-deletes open tasks that are missing (completed ones are kept). Optional `createTask(draft)` / `completeTask(externalId)` (phase 3).
+- **ProviderInstance.verify()**: cheap authenticated call used when adding an account; throw `ProviderAuthError` for a bad token.
+- **Errors**: throw `ProviderAuthError` (stops retries until new credentials) or `ProviderRateLimitError(retryAfterSec)` (retry after that); anything else gets exponential backoff. Never put response bodies in error messages (they may contain user data).
 - **MetricProvider**: `fetchEntries(range)` for pull sources, and/or `parseUpload(file, opts)` for file imports. Entries carry a catalog key (see `core/metric-catalog.ts`) and a stable `externalId` so re-imports are idempotent.
 - **CalendarProvider**: `listEvents(range)`, optional `createEvent`.
 
@@ -37,15 +39,15 @@ Map external objects to the generic `Task` / `MetricEntryInput` shapes. Do not l
 ## 4. Define rule types
 
 A `RuleTypeDef` says how a goal or phase links to your data (Todoist: project, label, section, manual task; Jira would be JQL/epic):
-`paramsSchema` (zod), `describe(params)`, `match(task, params)`, and optionally `applyToNewTask(params, draft)` so a task created from a goal lands where its rules look.
+`input` (tells the generic picker UI what to offer: a synced container of a given `containerKind`, or a task), `paramsSchema` (zod), `describe(params)`, `match(task, params)`, and optionally `applyToNewTask(params, draft)` so a task created from a goal lands where its rules look. Store provider ids in `Task.containerIds` / `tags` with a kind prefix (`project:123`) so different kinds can never collide.
 
 ## 5. Register
 
-Add the module in `registry.ts` (`allModules()`). That is the only core file you touch.
+Add the module in `registry.ts` (`allModules()`). That is the only core file you touch. Token providers (`auth: api_token`) are stored encrypted and synced every 15 minutes by the in-process scheduler; file providers declare `supportsUpload`.
 
 ## 6. Test
 
-Follow `example/example.test.ts` (contract test). For HTTP APIs, mock with msw and cover: first sync, incremental sync, deletions, repeated sync without duplicates, 429/backoff, create and complete.
+Follow `example/example.test.ts` (contract test) and `todoist/todoist.test.ts`. For HTTP APIs, mock with msw (`server.listen({ onUnhandledFrame: 'error' })` in msw v3) and cover: first sync, incremental sync, deletions, repeated sync without duplicates, 429/backoff, create and complete.
 
 ## Idempotency
 
