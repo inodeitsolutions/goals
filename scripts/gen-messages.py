@@ -274,6 +274,18 @@ M = {
  'move_up': ('Pomeri gore', 'Move up'),
  'move_down': ('Pomeri dole', 'Move down'),
  'chart_date': ('Datum', 'Date'),
+ 'today_due': ('Za danas', 'Due today'),
+ 'today_none': ('Za danas nema taskova.', 'Nothing due today.'),
+ 'today_done': ('Danas završeno: {n}', 'Done today: {n}'),
+ 'today_focus': ('Fokus ove nedelje', 'This week’s focus'),
+ 'today_reminders': ('Podsetnici', 'Reminders'),
+ 'today_all_clear': ('Sve je u redu, nema podsetnika.', 'All clear, no reminders.'),
+ 'reminder_metric_stale': ('{metric}: poslednje merenje pre {days} d', '{metric}: last measured {days} d ago'),
+ 'reminder_metric_none': ('{metric}: još nema merenja', '{metric}: no measurements yet'),
+ 'reminder_sync_auth': ('{label}: ključ je odbijen, unesi novi', '{label}: the key was rejected, enter a new one'),
+ 'reminder_sync_failing': ('{label}: sinhronizacija ne uspeva', '{label}: sync keeps failing'),
+ 'reminder_measure': ('Unesi', 'Enter'),
+ 'reminder_fix': ('Popravi', 'Fix'),
 }
 CAT = {
  'body.weight': ('Težina', 'Weight'), 'body.fat_pct': ('Telesna mast', 'Body fat'),

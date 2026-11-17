@@ -1,0 +1,185 @@
+<script lang="ts">
+	import { enhance } from '$app/forms';
+	import { m } from '#lib/paraglide/messages.js';
+	import Icon from '../../../lib/components/Icon.svelte';
+	import { alertDot, alertText } from '../../../lib/alert-text';
+	import { fmtDayMonth, fmtWeekday } from '../../../lib/format';
+	import { metricName } from '../../../lib/metric-labels';
+	import type { Reminder } from '../../../lib/core/reminders';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+
+	const taskErrors = $derived({
+		auth: m.task_error_auth(),
+		rate_limited: m.task_error_rate(),
+		failed: m.task_error_failed(),
+		unsupported: m.task_error_unsupported(),
+		not_found: m.task_error_not_found()
+	});
+	const prioEdge = {
+		4: 'border-l-red-500',
+		3: 'border-l-amber-500',
+		2: 'border-l-blue-500',
+		1: 'border-l-transparent'
+	};
+
+	function reminder(r: Reminder): { text: string; href: string; action: string } {
+		switch (r.kind) {
+			case 'review_due':
+				return { text: m.review_due_banner(), href: '/review', action: m.review_open() };
+			case 'metric_stale': {
+				const metric = metricName(r.metric);
+				return {
+					text:
+						r.days === null
+							? m.reminder_metric_none({ metric })
+							: m.reminder_metric_stale({ metric, days: r.days }),
+					href: `/metrics/${r.metric.id}`,
+					action: m.reminder_measure()
+				};
+			}
+			case 'sync_auth':
+			case 'sync_failing':
+				return {
+					text:
+						r.kind === 'sync_auth'
+							? m.reminder_sync_auth({ label: r.label })
+							: m.reminder_sync_failing({ label: r.label }),
+					href: '/integrations',
+					action: m.reminder_fix()
+				};
+		}
+	}
+	const nothingToDo = $derived(data.reminders.length === 0 && data.alerts.length === 0);
+</script>
+
+<div class="mb-5">
+	<div class="muted first-letter:uppercase">
+		{fmtWeekday(data.today, 'long')}, {fmtDayMonth(data.today)}
+	</div>
+	<h1 class="page-title">{m.nav_today()}</h1>
+</div>
+
+{#if data.focus.length}
+	<section class="card mb-4 border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/40">
+		<h2 class="mb-2 font-semibold">{m.today_focus()}</h2>
+		<ul class="flex flex-col gap-1.5">
+			{#each data.focus as f (f.goalId)}
+				<li class="text-sm">
+					<a class="font-medium hover:underline" href={`/goals/${f.goalId}`}>{f.goalTitle}</a>
+					<span class="whitespace-pre-wrap"> — {f.focus}</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
+{/if}
+
+<div class="grid gap-4 lg:grid-cols-5">
+	<section class="flex flex-col gap-3 lg:col-span-3">
+		{#if form && 'taskError' in form}
+			<p class="error-text">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
+		{/if}
+		{#each [{ title: m.col_overdue(), list: data.overdue, late: true }, { title: m.today_due(), list: data.dueToday, late: false }] as group (group.title)}
+			{#if group.list.length || !group.late}
+				<div>
+					<h2 class="section-title mb-2 flex items-center gap-2">
+						{group.title}
+						<span
+							class="badge {group.late && group.list.length ? 'badge-bad' : 'badge-idle'} text-xs"
+							>{group.list.length}</span
+						>
+					</h2>
+					{#if group.list.length === 0}
+						<p class="muted card">
+							{m.today_none()}
+							{#if data.doneToday}<span class="ml-1">{m.today_done({ n: data.doneToday })}</span
+								>{/if}
+						</p>
+					{:else}
+						<ul class="card divide-y divide-neutral-100 py-1 dark:divide-neutral-800">
+							{#each group.list as t (t.id)}
+								<li
+									class="flex items-center gap-2.5 border-l-[3px] py-2.5 pl-2 {prioEdge[
+										t.priority
+									]}"
+								>
+									{#if t.canComplete}
+										<form method="POST" action="?/complete" use:enhance>
+											<input type="hidden" name="id" value={t.id} />
+											<button class="check" title={m.task_complete()} aria-label={m.task_complete()}
+												><Icon name="check" class="size-3.5" /></button
+											>
+										</form>
+									{/if}
+									<div class="min-w-0 flex-1">
+										<div class="break-words">
+											{#if t.url}<a
+													class="hover:underline"
+													href={t.url}
+													target="_blank"
+													rel="noopener noreferrer">{t.title}</a
+												>{:else}{t.title}{/if}
+										</div>
+										<div class="muted truncate text-xs">
+											{#each t.goals as g, i (g.id)}{i ? ', ' : ''}<a
+													class="hover:underline"
+													href={`/goals/${g.id}`}>{g.title}</a
+												>{/each}{t.phaseTitle ? ` · ${t.phaseTitle}` : ''}
+											{#if group.late && t.dueDate}· {fmtDayMonth(t.dueDate)}{/if}
+										</div>
+									</div>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
+			{/if}
+		{/each}
+		{#if data.doneToday && (data.overdue.length || data.dueToday.length)}
+			<p class="muted">{m.today_done({ n: data.doneToday })}</p>
+		{/if}
+	</section>
+
+	<section class="flex flex-col gap-3 lg:col-span-2">
+		<h2 class="section-title flex items-center gap-2">
+			<Icon name="bell" class="size-4.5" />{m.today_reminders()}
+		</h2>
+		{#if nothingToDo}
+			<p class="muted card">{m.today_all_clear()}</p>
+		{/if}
+		{#if data.reminders.length}
+			<ul class="card divide-y divide-neutral-100 py-1 dark:divide-neutral-800">
+				{#each data.reminders as r, i (i)}
+					{@const v = reminder(r)}
+					<li class="flex items-center justify-between gap-3 py-2.5 text-sm">
+						<span>{v.text}</span>
+						<a
+							class="link-quiet shrink-0 font-medium text-blue-700 dark:text-blue-300"
+							href={v.href}>{v.action}</a
+						>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if data.alerts.length}
+			<div class="card">
+				<h3 class="mb-1 font-medium">{m.alerts_title()}</h3>
+				<ul class="divide-y divide-neutral-100 dark:divide-neutral-800">
+					{#each data.alerts as a, i (i)}
+						<li>
+							<a class="group flex items-baseline gap-2.5 py-2 text-sm" href={`/goals/${a.goalId}`}>
+								<span class="size-2 shrink-0 translate-y-[-1px] rounded-full {alertDot[a.severity]}"
+								></span>
+								<span>
+									<span class="font-medium group-hover:underline">{a.goalTitle}</span>
+									<span class="muted">{alertText(a)}</span>
+								</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
+	</section>
+</div>

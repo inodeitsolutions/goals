@@ -26,6 +26,8 @@ export interface MetricSummary {
 	direction: 'up' | 'down';
 	targetDate: string | null;
 	current: number | null;
+	/** When `current` was measured. */
+	lastAt: Date | null;
 	progress: number;
 	reached: boolean;
 	behind: boolean;
@@ -124,6 +126,7 @@ async function summarizeMetric(
 			...spec,
 			targetDate: deadline,
 			current,
+			lastAt: latest?.at ?? null,
 			progress: current === null ? 0 : metricProgress(spec, current),
 			reached,
 			behind,

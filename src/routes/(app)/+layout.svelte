@@ -10,11 +10,12 @@
 	type NavLink = { href: string; label: string; icon: IconName };
 	const primary: NavLink[] = $derived([
 		{ href: '/', label: m.nav_dashboard(), icon: 'dashboard' },
+		{ href: '/today', label: m.nav_today(), icon: 'today' },
 		{ href: '/tasks', label: m.nav_tasks(), icon: 'tasks' },
-		{ href: '/quick', label: m.nav_quick(), icon: 'quick' },
-		{ href: '/review', label: m.nav_review(), icon: 'review' }
+		{ href: '/quick', label: m.nav_quick(), icon: 'quick' }
 	]);
 	const secondary: NavLink[] = $derived([
+		{ href: '/review', label: m.nav_review(), icon: 'review' },
 		{ href: '/metrics', label: m.nav_metrics(), icon: 'metrics' },
 		{ href: '/archive', label: m.nav_archive(), icon: 'archive' },
 		{ href: '/integrations', label: m.nav_integrations(), icon: 'integrations' },

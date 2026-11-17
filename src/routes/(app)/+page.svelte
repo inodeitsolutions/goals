@@ -3,28 +3,11 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import Icon from '../../lib/components/Icon.svelte';
 	import GoalCard from '../../lib/components/GoalCard.svelte';
+	import { alertDot, alertText } from '../../lib/alert-text';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	function alertText(a: PageProps['data']['alerts'][number]): string {
-		switch (a.kind) {
-			case 'phase_late':
-				return m.alert_phase_late({ phase: a.detail ?? '', days: a.days ?? 0 });
-			case 'phase_at_risk':
-				return m.alert_phase_at_risk({ phase: a.detail ?? '' });
-			case 'phase_soon':
-				return a.days === 0
-					? m.alert_phase_today({ phase: a.detail ?? '' })
-					: m.alert_phase_soon({ phase: a.detail ?? '', days: a.days ?? 0 });
-			case 'metric_behind':
-				return m.alert_metric_behind({ metrics: a.detail ?? '' });
-			case 'tasks_overdue':
-				return m.alert_tasks_overdue({ n: a.count ?? 0 });
-			case 'inactive':
-				return m.alert_inactive({ days: a.days ?? 0 });
-		}
-	}
 	// Goals grouped by life area in dashboard order; ungrouped goals come last under "Other".
 	const groups = $derived.by(() => {
 		const byArea = new Map<string | null, typeof data.cards>();
@@ -35,7 +18,7 @@
 	});
 	const grouped = $derived(groups.length > 1 || groups[0]?.[0] != null);
 	let reorder = $state(false);
-	const dot = { high: 'bg-red-500', medium: 'bg-amber-500', low: 'bg-neutral-400' } as const;
+	const dot = alertDot;
 </script>
 
 <div class="mb-5 flex items-center justify-between gap-2">

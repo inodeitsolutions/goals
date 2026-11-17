@@ -66,6 +66,10 @@ Shared look lives in `src/routes/layout.css` (`.card`, `.card-link`, `.btn*`, `.
 
 Goals and phases are editable after creation (`/goals/[id]/edit`, shared `components/GoalFields.svelte` + `server/goal-form.ts`; the type is fixed). `goals.area` is a free-text life area: the dashboard groups by it (ungrouped last) and "Reorder" swaps a goal with its neighbour in the same area (`moveGoal`, renumbers `sort_order`). A metric's "current" value is its latest entry even when older than the 180-day chart window.
 
+## Today and reminders
+
+`/today` (`services/today.ts`): goal-linked tasks overdue and due today (priority first, complete button), this week's focus (from last week's review via `previousFocus`), goal alerts (without `tasks_overdue`, the tasks are listed) and in-app reminders from `core/reminders.ts` (review due, linked metric without an entry for 7+ days, integration with a rejected token or 3+ failed scheduled syncs). Reminders are in-app only by the user's choice: no push, no email. The mobile bottom bar is Dashboard, Today, Tasks, Quick entry, More (review moved under More).
+
 ## Task board
 
 `/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. No drag/reschedule. All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Cards have a complete button when the source supports it.
