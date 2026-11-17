@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
+	import { goalTypeLabel } from '../../../../lib/goal-type';
 	import { taskErrorText } from '../../../../lib/task-errors';
 	import Icon from '../../../../lib/components/Icon.svelte';
 	import PhaseTimeline from '../../../../lib/components/PhaseTimeline.svelte';
 	import TaskBoard from '../../../../lib/components/TaskBoard.svelte';
 	import RescheduleMenu from '../../../../lib/components/RescheduleMenu.svelte';
 	import MetricChart from '../../../../lib/components/MetricChart.svelte';
+	import HabitLog from '../../../../lib/components/HabitLog.svelte';
 	import { fmtDate, fmtDateTime, fmtNumber } from '../../../../lib/format';
 	import { metricName } from '../../../../lib/metric-labels';
 	import * as messages from '#lib/paraglide/messages.js';
@@ -16,9 +18,7 @@
 	const s = $derived(data.summary);
 	const g = $derived(s.goal);
 
-	const typeLabel = $derived(
-		g.type === 'metric' ? m.type_metric() : g.type === 'project' ? m.type_project() : m.type_area()
-	);
+	const typeLabel = $derived(goalTypeLabel(g.type));
 	const statusBadge = $derived(
 		{ on_track: 'badge-ok', behind: 'badge-bad', inactive: 'badge-warn', no_data: 'badge-idle' }[
 			s.status
@@ -216,6 +216,13 @@
 				<div class="sm:col-span-6"><button class="btn">{m.add()}</button></div>
 			</form>
 		{/if}
+	</section>
+{/if}
+
+{#if s.habit}
+	<section class="mb-6 flex flex-col gap-3">
+		{#if form && 'habitInvalid' in form}<p class="error-text">{m.form_invalid()}</p>{/if}
+		<HabitLog habit={s.habit} goalId={g.id} action="?/habit" />
 	</section>
 {/if}
 

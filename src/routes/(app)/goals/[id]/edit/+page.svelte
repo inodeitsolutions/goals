@@ -15,7 +15,12 @@
 
 <form method="POST" class="card flex max-w-xl flex-col gap-4">
 	{#if form?.invalid}<p class="error-text">{m.form_invalid()}</p>{/if}
-	<GoalFields values={form?.values ?? g} areas={data.areas} showDates={g.type !== 'area'} />
+	<GoalFields
+		values={form?.values ?? g}
+		areas={data.areas}
+		showDates={g.type !== 'area'}
+		showTarget={g.type === 'habit'}
+	/>
 	<div class="flex gap-2">
 		<button class="btn" type="submit">{m.save()}</button>
 		<a class="btn-ghost" href={`/goals/${g.id}`}>{m.cancel()}</a>

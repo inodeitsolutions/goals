@@ -38,6 +38,8 @@ export interface GoalDigest {
 	phasesDueSoon: { title: string; dueDate: string }[];
 	phasesLate: string[];
 	notes: number;
+	/** Habit goals: check-ins in the reviewed week (missing in snapshots older than habits). */
+	habit?: { done: number; target: number } | null;
 }
 
 export interface WeekBounds {
@@ -125,7 +127,11 @@ async function digestGoal(
 		summarizeGoal(ctx, goal, { now, timezone: rc.timezone, weekStart: rc.userWeekStart }),
 		listNotes(ctx, goal.id)
 	]);
-	return digestOf(summary, notes, weekBounds(rc.weekStart, rc.timezone), rc.today);
+	const week = summary.habit?.weeks.find((w) => w.start === rc.weekStart);
+	return {
+		...digestOf(summary, notes, weekBounds(rc.weekStart, rc.timezone), rc.today),
+		habit: summary.habit ? { done: week?.done ?? 0, target: summary.habit.target } : null
+	};
 }
 
 export async function buildDigests(ctx: UserContext, rc: ReviewContext): Promise<GoalDigest[]> {

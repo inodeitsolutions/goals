@@ -50,6 +50,20 @@ export async function buildToday(
 		dueToday: open.filter((t) => t.dueDate === today).sort(byPriority),
 		doneToday: tasks.filter((t) => t.status === 'completed' && t.completedDate === today).length,
 		focus,
+		habits: summaries.flatMap((s) =>
+			s.habit
+				? [
+						{
+							goalId: s.goal.id,
+							title: s.goal.title,
+							done: s.habit.done,
+							target: s.habit.target,
+							streak: s.habit.streak,
+							doneToday: s.habit.days.includes(today)
+						}
+					]
+				: []
+		),
 		alerts: buildAlerts(summaries, today).filter((a) => a.kind !== 'tasks_overdue'),
 		reminders: buildReminders({
 			now,

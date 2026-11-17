@@ -15,7 +15,17 @@ export const goalFields = z.object({
 	area: text(64),
 	startDate: day,
 	targetDate: day,
-	inactivityDays: z.coerce.number().int().min(1).max(365).default(7)
+	inactivityDays: z.coerce.number().int().min(1).max(365).default(7),
+	weeklyTarget: z.preprocess(
+		(v) => (v === '' || v == null ? null : v),
+		z.coerce.number().int().min(1).max(7).nullable()
+	)
 });
 
-export const newGoalSchema = goalFields.extend({ type: z.enum(['metric', 'project', 'area']) });
+/** Habit goals need a weekly quota; other types never keep one. */
+export const withTarget = <T extends { weeklyTarget: number | null }>(type: string, v: T) =>
+	type === 'habit' ? (v.weeklyTarget === null ? null : v) : { ...v, weeklyTarget: null };
+
+export const newGoalSchema = goalFields.extend({
+	type: z.enum(['metric', 'project', 'area', 'habit'])
+});

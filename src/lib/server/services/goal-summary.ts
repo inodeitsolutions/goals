@@ -1,6 +1,10 @@
 import { isTargetReached, metricProgress, ratioDone } from '../../core/progress';
 import { cardStatus, isMetricBehind, phaseStatus } from '../../core/status';
 import { startOfWeek } from '../../core/time';
+import { addDays, dateIn, weekStartOf } from '../../core/calendar';
+import { habitBehind, habitStreak, habitWeeks, type HabitWeek } from '../../core/habits';
+import { lastCheckin, listCheckins } from '../repos/habits';
+import { localToUtc } from '../time';
 import { listGoalTasks, type LinkedTask } from '../repos/tasks';
 import { computeTrend } from '../../core/trend';
 import type { CardStatus, GoalType, PhaseStatus } from '../../core/types';
@@ -50,6 +54,21 @@ export interface PhaseSummary {
 	status: PhaseStatus;
 }
 
+export interface HabitSummary {
+	target: number;
+	/** Check-ins this week. */
+	done: number;
+	/** Weeks in a row that met the quota (see habitStreak). */
+	streak: number;
+	/** Last HABIT_WEEKS weeks, oldest first, the current week last. */
+	weeks: HabitWeek[];
+	/** Check-in days inside `weeks`. */
+	days: string[];
+	today: string;
+}
+
+const HABIT_WEEKS = 8;
+
 export interface GoalSummary {
 	goal: Goal;
 	type: GoalType;
@@ -59,6 +78,7 @@ export interface GoalSummary {
 	nextDeadline: string | null;
 	metrics: MetricSummary[];
 	phases: PhaseSummary[];
+	habit: HabitSummary | null;
 	/** Tasks linked through rules (any goal type). Open ones are ordered by priority, then due. */
 	openTasks: LinkedTask[];
 	completedTasks: LinkedTask[];
@@ -158,7 +178,8 @@ export async function summarizeGoal(
 		goal,
 		type: goal.type,
 		metrics: [] as MetricSummary[],
-		phases: [] as PhaseSummary[]
+		phases: [] as PhaseSummary[],
+		habit: null as HabitSummary | null
 	};
 
 	let progress: number | null = null;
@@ -224,6 +245,23 @@ export async function summarizeGoal(
 			.map((p) => p.dueDate)
 			.sort();
 		nextDeadline = open[0] ?? goal.targetDate;
+	} else if (goal.type === 'habit') {
+		const ws = weekStart === 0 ? 0 : 1;
+		const today = dateIn(timezone, now);
+		const target = goal.weeklyTarget ?? 1;
+		const since = addDays(weekStartOf(today, ws), -(HABIT_WEEKS - 1) * 7);
+		const [days, last] = await Promise.all([
+			listCheckins(ctx, goal.id, since),
+			lastCheckin(ctx, goal.id)
+		]);
+		const weeks = habitWeeks(days, today, ws, target, HABIT_WEEKS);
+		const done = weeks.at(-1)!.done;
+		base.habit = { target, done, streak: habitStreak(weeks), weeks, days, today };
+		progress = Math.min(1, done / target);
+		behind = habitBehind(done, target, today, ws);
+		hasData = last !== null;
+		lastActivity = max([lastActivity, last ? localToUtc(`${last}T00:00`, timezone) : null]);
+		nextDeadline = goal.targetDate;
 	} else {
 		// Ongoing area: no progress bar; the nearest open-task deadline is the "next deadline".
 		const due = openTasks

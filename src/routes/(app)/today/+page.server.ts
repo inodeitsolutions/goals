@@ -1,6 +1,8 @@
 import { fail } from '@sveltejs/kit';
 import { buildToday } from '../../../lib/server/services/today';
-import { parseReschedule } from '../../../lib/server/task-form';
+import { parseHabitCheck, parseReschedule } from '../../../lib/server/task-form';
+import { setCheckin } from '../../../lib/server/repos/habits';
+import { dateIn } from '../../../lib/core/calendar';
 import { completeTask, rescheduleTask } from '../../../lib/server/services/task-actions';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -8,6 +10,13 @@ export const load: PageServerLoad = async ({ locals }) =>
 	buildToday({ userId: locals.user!.id }, locals.user!);
 
 export const actions: Actions = {
+	habit: async ({ request, locals }) => {
+		const parsed = parseHabitCheck(await request.formData(), dateIn(locals.user!.timezone));
+		const ok =
+			parsed &&
+			(await setCheckin({ userId: locals.user!.id }, parsed.goalId, parsed.day, parsed.done));
+		if (!ok) return fail(400, { habitInvalid: true });
+	},
 	reschedule: async ({ request, locals }) => {
 		const parsed = parseReschedule(await request.formData());
 		if (!parsed) return fail(400, { taskError: 'failed' as const });

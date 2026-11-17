@@ -1,4 +1,4 @@
-export type GoalType = 'metric' | 'project' | 'area';
+export type GoalType = 'metric' | 'project' | 'area' | 'habit';
 export type GoalStatus = 'active' | 'completed' | 'abandoned';
 export type Direction = 'up' | 'down';
 export type MetricKind = 'point' | 'daily';

@@ -75,6 +75,16 @@ describe('buildAlerts', () => {
 		]);
 	});
 
+	it('reports a habit whose weekly quota is out of reach', () => {
+		const a = buildAlerts(
+			[goal({ type: 'habit', status: 'behind', habit: { done: 1, target: 3 } })],
+			today
+		);
+		expect(a.map((x) => [x.kind, x.severity, x.detail])).toEqual([
+			['habit_behind', 'medium', '1/3']
+		]);
+	});
+
 	it('counts overdue open tasks and reports inactivity', () => {
 		const a = buildAlerts(
 			[

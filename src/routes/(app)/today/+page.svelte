@@ -75,6 +75,38 @@
 		{#if form && 'taskError' in form}
 			<p class="error-text">{taskErrorText(form.taskError)}</p>
 		{/if}
+		{#if data.habits.length}
+			<div>
+				<h2 class="section-title mb-2">{m.today_habits()}</h2>
+				<ul class="card divide-y divide-neutral-100 py-1 dark:divide-neutral-800">
+					{#each data.habits as h (h.goalId)}
+						<li class="flex items-center gap-2.5 py-2.5">
+							<form method="POST" action="?/habit" use:enhance>
+								<input type="hidden" name="goalId" value={h.goalId} />
+								<input type="hidden" name="day" value={data.today} />
+								<input type="hidden" name="done" value={h.doneToday ? '0' : '1'} />
+								<button
+									class="check {h.doneToday
+										? 'border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600 hover:text-white dark:border-emerald-600 dark:bg-emerald-600'
+										: ''}"
+									aria-pressed={h.doneToday}
+									title={m.habit_done_today()}
+									aria-label={m.habit_done_today()}><Icon name="check" class="size-3.5" /></button
+								>
+							</form>
+							<a class="min-w-0 flex-1 break-words hover:underline" href={`/goals/${h.goalId}`}
+								>{h.title}</a
+							>
+							<span class="muted shrink-0 text-xs tabular-nums">
+								{m.habit_week({ done: h.done, target: h.target })} · {m.habit_streak({
+									n: h.streak
+								})}
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</div>
+		{/if}
 		{#each [{ title: m.col_overdue(), list: data.overdue, late: true }, { title: m.today_due(), list: data.dueToday, late: false }] as group (group.title)}
 			{#if group.list.length || !group.late}
 				<div>

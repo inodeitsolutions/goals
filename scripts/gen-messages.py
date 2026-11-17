@@ -292,6 +292,18 @@ M = {
  'move_apply': ('Pomeri', 'Move'),
  'task_error_recurring': ('Ovo je ponavljajući task; pomeri ga u Todoistu da ne izgubiš ponavljanje.', 'This is a recurring task; move it in Todoist so the recurrence is kept.'),
  'board_drag_hint': ('Prevuci karticu na drugi dan da pomeriš rok.', 'Drag a card to another day to move its due date.'),
+ 'type_habit': ('Navika', 'Habit'),
+ 'type_habit_hint': ('Nešto što radiš redovno, npr. trening 3× nedeljno.', 'Something you do regularly, e.g. training 3× a week.'),
+ 'goal_weekly_target': ('Puta nedeljno', 'Times per week'),
+ 'habit_week': ('{done}/{target} ove nedelje', '{done}/{target} this week'),
+ 'habit_streak': ('Niz: {n} ned.', 'Streak: {n} wk'),
+ 'habit_log': ('Evidencija', 'Log'),
+ 'habit_hint': ('Klikni dan da ga označiš kao urađen (ili da poništiš).', 'Click a day to mark it done (or undo).'),
+ 'habit_history': ('Poslednjih 8 nedelja', 'Last 8 weeks'),
+ 'habit_done_today': ('Urađeno danas', 'Done today'),
+ 'today_habits': ('Navike', 'Habits'),
+ 'alert_habit_behind': ('nedeljna kvota više nije dostižna ({progress})', "this week's quota is out of reach ({progress})"),
+ 'review_habit': ('Navika: {done}/{target} te nedelje', 'Habit: {done}/{target} that week'),
 }
 CAT = {
  'body.weight': ('Težina', 'Weight'), 'body.fat_pct': ('Telesna mast', 'Body fat'),

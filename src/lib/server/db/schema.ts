@@ -53,6 +53,7 @@ export const goals = mysqlTable(
 		startDate: date('start_date', { mode: 'string' }),
 		targetDate: date('target_date', { mode: 'string' }),
 		inactivityDays: int('inactivity_days').notNull().default(7),
+		weeklyTarget: tinyint('weekly_target'), // habit goals: check-ins per week
 		completedAt: utc('completed_at'),
 		sortOrder: int('sort_order').notNull().default(0),
 		createdAt: createdAt()
@@ -180,6 +181,21 @@ export const goalNotes = mysqlTable(
 		createdAt: createdAt()
 	},
 	(t) => [index('notes_goal_idx').on(t.goalId)]
+);
+
+// One row per day a habit goal was done (date in the user's zone).
+export const habitCheckins = mysqlTable(
+	'habit_checkins',
+	{
+		id: pk(),
+		userId: userId(),
+		goalId: idRef('goal_id')
+			.notNull()
+			.references(() => goals.id, { onDelete: 'cascade' }),
+		day: date('day', { mode: 'string' }).notNull(),
+		createdAt: createdAt()
+	},
+	(t) => [uniqueIndex('habit_checkins_uq').on(t.goalId, t.day)]
 );
 
 export const syncRuns = mysqlTable(

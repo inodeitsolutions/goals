@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import { goalTypeLabel } from '../goal-type';
 	import { fmtDate, fmtNumber } from '../format';
 	import Icon from './Icon.svelte';
+	import { addDays } from '../core/calendar';
 	import { metricName } from '../metric-labels';
 	import type { GoalSummary } from '../server/services/goal-summary';
 
 	let { s }: { s: GoalSummary & { openCount: number; completedCount: number } } = $props();
 
-	const typeLabel = $derived(
-		s.type === 'metric' ? m.type_metric() : s.type === 'project' ? m.type_project() : m.type_area()
-	);
+	const typeLabel = $derived(goalTypeLabel(s.type));
 	const badge = $derived(
 		{ on_track: 'badge-ok', behind: 'badge-bad', inactive: 'badge-warn', no_data: 'badge-idle' }[
 			s.status
@@ -82,13 +82,36 @@
 		</div>
 	{/each}
 
+	{#if s.habit}
+		{@const h = s.habit}
+		<div class="flex items-center justify-between gap-2 text-sm">
+			<span class="flex gap-1" aria-hidden="true">
+				{#each Array.from({ length: 7 }, (_, i) => addDays(h.weeks.at(-1)!.start, i)) as d (d)}
+					<span
+						class="size-2.5 rounded-full {h.days.includes(d)
+							? 'bg-emerald-500'
+							: d > h.today
+								? 'border border-neutral-300 dark:border-neutral-700'
+								: 'bg-neutral-300 dark:bg-neutral-700'}"
+					></span>
+				{/each}
+			</span>
+			<span class="muted tabular-nums">{m.habit_streak({ n: h.streak })}</span>
+		</div>
+	{/if}
+
 	<div
 		class="muted mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-neutral-100 pt-3 dark:border-neutral-800"
 	>
-		<span class="flex items-center gap-1.5">
-			<Icon name="calendar" class="size-3.5" />
-			{s.nextDeadline ? m.next_deadline({ date: fmtDate(s.nextDeadline) }) : m.no_deadline()}
-		</span>
+		{#if s.nextDeadline || !s.habit}
+			<span class="flex items-center gap-1.5">
+				<Icon name="calendar" class="size-3.5" />
+				{s.nextDeadline ? m.next_deadline({ date: fmtDate(s.nextDeadline) }) : m.no_deadline()}
+			</span>
+		{/if}
+		{#if s.habit}
+			<span>{m.habit_week({ done: s.habit.done, target: s.habit.target })}</span>
+		{/if}
 		{#if s.type === 'area'}
 			<span
 				>{m.area_open_count({ n: s.openCount })} · {m.area_done_week({ n: s.doneThisWeek })}</span

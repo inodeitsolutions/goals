@@ -64,7 +64,11 @@
 		</div>
 	{/each}
 
-	{#if d.type !== 'metric' || d.tasksDone > 0 || d.openTasks > 0}
+	{#if d.habit}
+		<div class="text-sm">{m.review_habit({ done: d.habit.done, target: d.habit.target })}</div>
+	{/if}
+
+	{#if (d.type !== 'metric' && d.type !== 'habit') || d.tasksDone > 0 || d.openTasks > 0}
 		<div class="text-sm">
 			<div>{m.review_tasks_done({ n: d.tasksDone })}</div>
 			{#if d.tasksDoneTitles.length}

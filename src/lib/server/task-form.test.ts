@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseReschedule } from './task-form';
+import { parseHabitCheck, parseReschedule } from './task-form';
 
 const form = (o: Record<string, string>) => {
 	const f = new FormData();
@@ -24,5 +24,29 @@ describe('parseReschedule', () => {
 		expect(parseReschedule(form({ dueDate: '2026-11-20' }))).toBeNull();
 		expect(parseReschedule(form({ id: 't', dueDate: 'tomorrow' }))).toBeNull();
 		expect(parseReschedule(form({ id: 't', dueDate: '__pick', pick: '' }))).toBeNull();
+	});
+});
+
+describe('parseHabitCheck', () => {
+	const today = '2026-11-17';
+
+	it('reads a check and an uncheck', () => {
+		expect(parseHabitCheck(form({ goalId: 'g', day: today, done: '1' }), today)).toEqual({
+			goalId: 'g',
+			day: today,
+			done: true
+		});
+		expect(parseHabitCheck(form({ goalId: 'g', day: '2026-11-03', done: '0' }), today)).toEqual({
+			goalId: 'g',
+			day: '2026-11-03',
+			done: false
+		});
+	});
+
+	it('refuses future, too old and malformed days', () => {
+		expect(parseHabitCheck(form({ goalId: 'g', day: '2026-11-18', done: '1' }), today)).toBeNull();
+		expect(parseHabitCheck(form({ goalId: 'g', day: '2026-11-02', done: '1' }), today)).toBeNull();
+		expect(parseHabitCheck(form({ goalId: 'g', day: 'today', done: '1' }), today)).toBeNull();
+		expect(parseHabitCheck(form({ day: today, done: '1' }), today)).toBeNull();
 	});
 });

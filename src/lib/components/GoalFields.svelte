@@ -5,11 +5,14 @@
 	let {
 		values = {},
 		areas = [],
-		showDates = true
+		showDates = true,
+		showTarget = false
 	}: {
 		values?: Record<string, unknown>;
 		areas?: string[];
 		showDates?: boolean;
+		/** Habit goals: times per week. */
+		showTarget?: boolean;
 	} = $props();
 	const v = (k: string) => String(values[k] ?? '');
 </script>
@@ -41,6 +44,21 @@
 		{#each areas as a (a)}<option value={a}></option>{/each}
 	</datalist>
 </div>
+{#if showTarget}
+	<div>
+		<label class="label" for="weeklyTarget">{m.goal_weekly_target()}</label>
+		<input
+			class="input max-w-28"
+			id="weeklyTarget"
+			name="weeklyTarget"
+			type="number"
+			min="1"
+			max="7"
+			required
+			value={String(values.weeklyTarget ?? 3)}
+		/>
+	</div>
+{/if}
 {#if showDates}
 	<div class="grid grid-cols-2 gap-3">
 		<div>

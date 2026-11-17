@@ -66,6 +66,10 @@ Shared look lives in `src/routes/layout.css` (`.card`, `.card-link`, `.btn*`, `.
 
 Goals and phases are editable after creation (`/goals/[id]/edit`, shared `components/GoalFields.svelte` + `server/goal-form.ts`; the type is fixed). `goals.area` is a free-text life area: the dashboard groups by it (ungrouped last) and "Reorder" swaps a goal with its neighbour in the same area (`moveGoal`, renumbers `sort_order`). A metric's "current" value is its latest entry even when older than the 180-day chart window.
 
+## Habits
+
+Goal type `habit` ("3x a week"): `goals.weekly_target` (1-7) and one `habit_checkins` row per done day (date in the user's zone, unique per goal+day; `repos/habits.ts`, `setCheckin` only accepts the owner's habit goals). Check-ins are manual (goal page `HabitLog`: last and this week clickable, plus an 8-week chart; Today: a "done today" toggle); days in the future or older than 14 days are refused (`parseHabitCheck`). `core/habits.ts`: per-week counts, streak = consecutive weeks meeting the quota (the current week counts once met, never breaks it), behind = the quota can no longer be reached this week (-> `habit_behind` alert). Progress = this week's done/target. The weekly review shows the reviewed week's count.
+
 ## Today and reminders
 
 `/today` (`services/today.ts`): goal-linked tasks overdue and due today (priority first, complete button), this week's focus (from last week's review via `previousFocus`), goal alerts (without `tasks_overdue`, the tasks are listed) and in-app reminders from `core/reminders.ts` (review due, linked metric without an entry for 7+ days, integration with a rejected token or 3+ failed scheduled syncs). Reminders are in-app only by the user's choice: no push, no email. The mobile bottom bar is Dashboard, Today, Tasks, Quick entry, More (review moved under More).

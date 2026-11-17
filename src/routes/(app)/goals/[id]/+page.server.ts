@@ -23,7 +23,8 @@ import {
 } from '../../../../lib/server/repos/tasks';
 import { buildBoardTasks } from '../../../../lib/server/services/board';
 import { rebuildLinks } from '../../../../lib/server/services/links';
-import { parseReschedule } from '../../../../lib/server/task-form';
+import { parseHabitCheck, parseReschedule } from '../../../../lib/server/task-form';
+import { setCheckin } from '../../../../lib/server/repos/habits';
 import {
 	completeTask,
 	createTaskFromRule,
@@ -128,6 +129,13 @@ const num = z.coerce.number().finite();
 const day = z.preprocess((v) => (v === '' || v == null ? null : v), z.iso.date().nullable());
 
 export const actions: Actions = {
+	habit: async ({ request, locals }) => {
+		const parsed = parseHabitCheck(await request.formData(), dateIn(locals.user!.timezone));
+		const ok =
+			parsed &&
+			(await setCheckin({ userId: locals.user!.id }, parsed.goalId, parsed.day, parsed.done));
+		if (!ok) return fail(400, { habitInvalid: true });
+	},
 	taskReschedule: async ({ request, locals }) => {
 		const parsed = parseReschedule(await request.formData());
 		if (!parsed) return fail(400, { taskError: 'failed' as const });

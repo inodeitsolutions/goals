@@ -17,6 +17,7 @@ export interface GoalInput {
 	startDate?: string | null;
 	targetDate?: string | null;
 	inactivityDays?: number;
+	weeklyTarget?: number | null;
 }
 
 export async function createGoal(ctx: UserContext, input: GoalInput): Promise<Goal> {

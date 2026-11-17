@@ -10,10 +10,17 @@ export interface AlertInput {
 	phases: { title: string; dueDate: string; done: boolean; status: PhaseStatus }[];
 	openTasks: { dueDate: string | null }[];
 	metrics: { metric: { name: string }; behind: boolean }[];
+	habit?: { done: number; target: number } | null;
 }
 
 export type AlertKind =
-	'phase_late' | 'phase_at_risk' | 'phase_soon' | 'metric_behind' | 'tasks_overdue' | 'inactive';
+	| 'phase_late'
+	| 'phase_at_risk'
+	| 'phase_soon'
+	| 'metric_behind'
+	| 'tasks_overdue'
+	| 'habit_behind'
+	| 'inactive';
 
 export interface Alert {
 	kind: AlertKind;
@@ -61,6 +68,14 @@ export function buildAlerts(goals: AlertInput[], today: string): Alert[] {
 				.join(', ');
 			out.push({ ...base, kind: 'metric_behind', severity: 'high', detail: names });
 		}
+
+		if (g.habit && g.status === 'behind')
+			out.push({
+				...base,
+				kind: 'habit_behind',
+				severity: 'medium',
+				detail: `${g.habit.done}/${g.habit.target}`
+			});
 
 		const overdue = g.openTasks.filter((t) => t.dueDate && t.dueDate < today).length;
 		if (overdue > 0)

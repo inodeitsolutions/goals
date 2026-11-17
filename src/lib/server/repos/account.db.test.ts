@@ -6,6 +6,7 @@ import * as schema from '../db/schema';
 import { saveReviewStep } from '../services/review';
 import { deleteAccount, EXPORT_TABLES, exportUserData } from './account';
 import { addNote, addPhase, createGoal } from './goals';
+import { setCheckin } from './habits';
 import { createIntegration, recordSyncRun } from './integrations';
 import { addEntry, createCustomMetric, ensureCatalogMetric, linkMetricToGoal } from './metrics';
 import {
@@ -25,6 +26,8 @@ async function seed(ctx: { userId: string }, tag: string) {
 	const goal = await createGoal(ctx, { type: 'metric', title: `${tag} goal` });
 	await addPhase(ctx, goal.id, { title: 'p', dueDate: '2026-12-01' });
 	await addNote(ctx, goal.id, `${tag} note`);
+	const habit = await createGoal(ctx, { type: 'habit', title: `${tag} habit`, weeklyTarget: 3 });
+	await setCheckin(ctx, habit.id, '2026-11-02', true);
 	const metric = await createCustomMetric(ctx, { name: `${tag} metric`, unit: 'kg' });
 	await addEntry(ctx, { metricId: metric.id, value: 90 });
 	await linkMetricToGoal(ctx, {

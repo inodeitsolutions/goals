@@ -16,6 +16,8 @@ export function alertText(a: Pick<Alert, 'kind' | 'detail' | 'days' | 'count'>):
 			return m.alert_metric_behind({ metrics: a.detail ?? '' });
 		case 'tasks_overdue':
 			return m.alert_tasks_overdue({ n: a.count ?? 0 });
+		case 'habit_behind':
+			return m.alert_habit_behind({ progress: a.detail ?? '' });
 		case 'inactive':
 			return m.alert_inactive({ days: a.days ?? 0 });
 	}
