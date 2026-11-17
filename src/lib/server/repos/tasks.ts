@@ -457,6 +457,17 @@ export async function getTaskWithRef(
 }
 
 /** Local mirror of a completion we just performed at the provider (the next sync confirms it). */
+export async function setTaskDueDate(
+	ctx: UserContext,
+	taskId: string,
+	dueDate: string | null
+): Promise<void> {
+	await db
+		.update(tasks)
+		.set({ dueDate })
+		.where(owned(ctx, tasks, eq(tasks.id, taskId)));
+}
+
 export async function markTaskCompleted(
 	ctx: UserContext,
 	taskId: string,

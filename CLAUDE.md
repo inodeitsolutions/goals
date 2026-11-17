@@ -45,7 +45,7 @@ Scheduler (60 s tick, started from `hooks.server.ts` `init`, `SYNC_ENABLED`) -> 
 
 ## Writing back (`services/task-actions.ts`)
 
-`createTaskFromRule` shapes a draft with the rule's `applyToNewTask`, calls `provider.tasks.createTask`, mirrors the result locally (`upsertTasks`) and relinks; a phase rule puts the task in that phase. `completeTask` calls `completeTask` at the provider, then marks the local row (idempotent). Both need `manifest.taskFeatures` and return only safe error codes (`auth | rate_limited | failed | unsupported | not_found`); provider error text is never shown. Drag-to-reschedule is intentionally not implemented.
+`createTaskFromRule` shapes a draft with the rule's `applyToNewTask`, calls `provider.tasks.createTask`, mirrors the result locally (`upsertTasks`) and relinks; a phase rule puts the task in that phase. `completeTask` calls `completeTask` at the provider, then marks the local row (idempotent). `rescheduleTask` (day or null) calls `provider.tasks.rescheduleTask` and mirrors `due_date`; Todoist reads the task first, refuses recurring ones (`ProviderRecurringError` -> `recurring`, so the recurrence is never dropped) and keeps a time of day (`dueBody`). All need `manifest.taskFeatures` (`create`/`complete`/`reschedule`) and return only safe error codes (`auth | rate_limited | recurring | failed | unsupported | not_found`, texts in `lib/task-errors.ts`); provider error text is never shown. Forms post `id` + `dueDate` (`server/task-form.ts`).
 
 ## Timeline and alerts
 
@@ -72,7 +72,7 @@ Goals and phases are editable after creation (`/goals/[id]/edit`, shared `compon
 
 ## Task board
 
-`/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. No drag/reschedule. All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Cards have a complete button when the source supports it.
+`/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. Moving a task: `components/RescheduleMenu.svelte` (today / tomorrow / next week / no date / picked date) on the board, the goal list and Today, plus HTML5 drag & drop of cards onto kanban and week-calendar days or "No date" (desktop; touch uses the menu). All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Cards have a complete button when the source supports it.
 
 ## Garmin data
 

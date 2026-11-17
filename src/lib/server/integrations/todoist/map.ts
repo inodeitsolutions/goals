@@ -9,7 +9,7 @@ export interface TdItem {
 	section_id?: string | null;
 	labels?: string[] | null;
 	priority?: number | null;
-	due?: { date?: string | null } | null;
+	due?: { date?: string | null; is_recurring?: boolean | null } | null;
 	checked?: boolean | number | null;
 	completed_at?: string | null;
 	is_deleted?: boolean | number | null;

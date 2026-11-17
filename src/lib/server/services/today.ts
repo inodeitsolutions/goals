@@ -45,6 +45,7 @@ export async function buildToday(
 
 	return {
 		today,
+		weekStart: weekStart as 0 | 1,
 		overdue: open.filter((t) => t.dueDate! < today).sort(byPriority),
 		dueToday: open.filter((t) => t.dueDate === today).sort(byPriority),
 		doneToday: tasks.filter((t) => t.status === 'completed' && t.completedDate === today).length,

@@ -23,7 +23,12 @@ import {
 } from '../../../../lib/server/repos/tasks';
 import { buildBoardTasks } from '../../../../lib/server/services/board';
 import { rebuildLinks } from '../../../../lib/server/services/links';
-import { completeTask, createTaskFromRule } from '../../../../lib/server/services/task-actions';
+import { parseReschedule } from '../../../../lib/server/task-form';
+import {
+	completeTask,
+	createTaskFromRule,
+	rescheduleTask
+} from '../../../../lib/server/services/task-actions';
 import { dateIn } from '../../../../lib/core/calendar';
 import { NotFoundError } from '../../../../lib/server/repos/scope';
 import { summarizeGoal } from '../../../../lib/server/services/goal-summary';
@@ -93,12 +98,16 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const completableIntegrations = accounts
 		.filter((a) => getModule(a.providerId)?.manifest.taskFeatures?.complete)
 		.map((a) => a.id);
+	const reschedulableIntegrations = accounts
+		.filter((a) => getModule(a.providerId)?.manifest.taskFeatures?.reschedule)
+		.map((a) => a.id);
 
 	return {
 		summary,
 		notes,
 		createRules,
 		completableIntegrations,
+		reschedulableIntegrations,
 		boardTasks,
 		today: dateIn(locals.user!.timezone),
 		weekStart: (locals.user!.weekStart === 0 ? 0 : 1) as 0 | 1,
@@ -119,6 +128,12 @@ const num = z.coerce.number().finite();
 const day = z.preprocess((v) => (v === '' || v == null ? null : v), z.iso.date().nullable());
 
 export const actions: Actions = {
+	taskReschedule: async ({ request, locals }) => {
+		const parsed = parseReschedule(await request.formData());
+		if (!parsed) return fail(400, { taskError: 'failed' as const });
+		const r = await rescheduleTask({ userId: locals.user!.id }, parsed.id, parsed.dueDate);
+		if (!r.ok) return fail(400, { taskError: r.error });
+	},
 	status: async ({ request, locals, params }) => {
 		const s = z
 			.enum(['active', 'completed', 'abandoned'])

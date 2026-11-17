@@ -1,11 +1,23 @@
-import { ProviderAuthError, ProviderRateLimitError, type TaskDraft } from '../integrations/sdk';
+import {
+	ProviderAuthError,
+	ProviderRateLimitError,
+	ProviderRecurringError,
+	type TaskDraft
+} from '../integrations/sdk';
 import { getGoal } from '../repos/goals';
 import type { UserContext } from '../repos/scope';
-import { getRule, getTaskWithRef, markTaskCompleted, upsertTasks } from '../repos/tasks';
+import {
+	getRule,
+	getTaskWithRef,
+	markTaskCompleted,
+	setTaskDueDate,
+	upsertTasks
+} from '../repos/tasks';
 import { rebuildLinks } from './links';
 import { openProvider } from './provider';
 
-export type ActionError = 'not_found' | 'unsupported' | 'auth' | 'rate_limited' | 'failed';
+export type ActionError =
+	'not_found' | 'unsupported' | 'auth' | 'rate_limited' | 'recurring' | 'failed';
 export type ActionResult = { ok: true } | { ok: false; error: ActionError };
 
 const fail = (error: ActionError): ActionResult => ({ ok: false, error });
@@ -13,6 +25,7 @@ const fail = (error: ActionError): ActionResult => ({ ok: false, error });
 function classify(e: unknown): ActionError {
 	if (e instanceof ProviderAuthError) return 'auth';
 	if (e instanceof ProviderRateLimitError) return 'rate_limited';
+	if (e instanceof ProviderRecurringError) return 'recurring';
 	return 'failed'; // details are deliberately dropped: provider errors can carry task data
 }
 
@@ -80,6 +93,32 @@ export async function completeTask(ctx: UserContext, taskId: string): Promise<Ac
 	try {
 		await complete.call(opened.provider.tasks, found.externalId);
 		await markTaskCompleted(ctx, taskId);
+		return { ok: true };
+	} catch (e) {
+		return fail(classify(e));
+	}
+}
+
+/**
+ * Moves an open task to another day (null = no date) at the provider, then mirrors the date
+ * locally so the board updates before the next sync. Recurring tasks are refused.
+ */
+export async function rescheduleTask(
+	ctx: UserContext,
+	taskId: string,
+	dueDate: string | null
+): Promise<ActionResult> {
+	const found = await getTaskWithRef(ctx, taskId);
+	if (!found || found.task.status !== 'open') return fail('not_found');
+	if (found.task.dueDate === dueDate) return { ok: true };
+
+	const opened = await openProvider(ctx, found.task.integrationId);
+	const reschedule = opened?.provider.tasks?.rescheduleTask;
+	if (!opened || !reschedule || !opened.mod.manifest.taskFeatures?.reschedule)
+		return fail('unsupported');
+	try {
+		await reschedule.call(opened.provider.tasks, found.externalId, dueDate);
+		await setTaskDueDate(ctx, taskId, dueDate);
 		return { ok: true };
 	} catch (e) {
 		return fail(classify(e));

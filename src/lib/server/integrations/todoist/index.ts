@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import type { IntegrationModule, RuleTypeDef, TaskInput } from '../sdk';
+import {
+	ProviderRecurringError,
+	type IntegrationModule,
+	type RuleTypeDef,
+	type TaskInput
+} from '../sdk';
 import { TodoistClient } from './client';
 import {
 	isDeleted,
@@ -74,7 +79,7 @@ export const todoist: IntegrationModule = {
 		capabilities: ['tasks'],
 		auth: { type: 'api_token' },
 		configSchema: z.object({}),
-		taskFeatures: { create: true, complete: true },
+		taskFeatures: { create: true, complete: true, reschedule: true },
 		ruleTypes: [projectRule, sectionRule, labelRule, taskRule]
 	},
 
@@ -163,11 +168,31 @@ export const todoist: IntegrationModule = {
 				completeTask: async (externalId) => {
 					need();
 					await client.request('POST', `/tasks/${encodeURIComponent(externalId)}/close`);
+				},
+
+				rescheduleTask: async (externalId, dueDate) => {
+					need();
+					const path = `/tasks/${encodeURIComponent(externalId)}`;
+					const due = (await client.request<TdItem>('GET', path)).due;
+					if (due?.is_recurring) throw new ProviderRecurringError();
+					await client.request('POST', path, { body: dueBody(due?.date ?? null, dueDate) });
 				}
 			}
 		};
 	}
 };
+
+/**
+ * Update body for a new due day. A timed task keeps its time: a UTC time ("...T09:00:00Z") goes
+ * back as due_datetime, a floating local time as an English due_string, which Todoist parses.
+ */
+export function dueBody(current: string | null, day: string | null): Record<string, string> {
+	if (!day) return { due_string: 'no date' };
+	const time = current && current.length > 10 ? current.slice(11) : null;
+	if (!time) return { due_date: day };
+	if (time.endsWith('Z')) return { due_datetime: `${day}T${time}` };
+	return { due_string: `${day} ${time.slice(0, 5)}`, due_lang: 'en' };
+}
 
 async function fetchCompleted(client: TodoistClient): Promise<TaskInput[]> {
 	const until = new Date();

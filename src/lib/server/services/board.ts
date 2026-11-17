@@ -20,11 +20,15 @@ export async function buildBoardTasks(
 		goalId: opts.goalId,
 		completedSince: new Date(now.getTime() - COMPLETED_DAYS * DAY_MS)
 	});
-	const completable = new Set(
-		(await listIntegrations(ctx))
-			.filter((i) => getModule(i.providerId)?.manifest.taskFeatures?.complete)
-			.map((i) => i.id)
-	);
+	const integrations = await listIntegrations(ctx);
+	const withFeature = (f: 'complete' | 'reschedule') =>
+		new Set(
+			integrations
+				.filter((i) => getModule(i.providerId)?.manifest.taskFeatures?.[f])
+				.map((i) => i.id)
+		);
+	const completable = withFeature('complete');
+	const reschedulable = withFeature('reschedule');
 	const byTask = new Map<string, BoardTask>();
 	for (const { task, goalId, goalTitle, phaseTitle } of rows) {
 		const existing = byTask.get(task.id);
@@ -43,7 +47,8 @@ export async function buildBoardTasks(
 			url: task.url,
 			goals: [{ id: goalId, title: goalTitle }],
 			phaseTitle,
-			canComplete: completable.has(task.integrationId)
+			canComplete: completable.has(task.integrationId),
+			canReschedule: reschedulable.has(task.integrationId)
 		});
 	}
 	return [...byTask.values()];

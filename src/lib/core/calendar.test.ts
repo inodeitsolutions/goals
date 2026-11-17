@@ -21,6 +21,7 @@ const task = (id: string, over: Partial<BoardTask> = {}): BoardTask => ({
 	goals: [],
 	phaseTitle: null,
 	canComplete: false,
+	canReschedule: false,
 	...over
 });
 

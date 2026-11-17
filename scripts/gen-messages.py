@@ -286,6 +286,12 @@ M = {
  'reminder_sync_failing': ('{label}: sinhronizacija ne uspeva', '{label}: sync keeps failing'),
  'reminder_measure': ('Unesi', 'Enter'),
  'reminder_fix': ('Popravi', 'Fix'),
+ 'task_move': ('Pomeri rok', 'Move due date'),
+ 'move_tomorrow': ('Sutra', 'Tomorrow'),
+ 'move_next_week': ('Sledeće nedelje', 'Next week'),
+ 'move_apply': ('Pomeri', 'Move'),
+ 'task_error_recurring': ('Ovo je ponavljajući task; pomeri ga u Todoistu da ne izgubiš ponavljanje.', 'This is a recurring task; move it in Todoist so the recurrence is kept.'),
+ 'board_drag_hint': ('Prevuci karticu na drugi dan da pomeriš rok.', 'Drag a card to another day to move its due date.'),
 }
 CAT = {
  'body.weight': ('Težina', 'Weight'), 'body.fat_pct': ('Telesna mast', 'Body fat'),

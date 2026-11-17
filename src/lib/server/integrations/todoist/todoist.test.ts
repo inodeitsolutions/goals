@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { ProviderAuthError, ProviderRateLimitError } from '../sdk';
+import { ProviderAuthError, ProviderRateLimitError, ProviderRecurringError } from '../sdk';
 import { TODOIST_BASE } from './client';
 import { todoist } from './index';
 
@@ -325,7 +325,48 @@ describe('todoist writes', () => {
 		);
 	});
 
-	it('advertises create + complete', () => {
-		expect(todoist.manifest.taskFeatures).toEqual({ create: true, complete: true });
+	it('advertises create, complete and reschedule', () => {
+		expect(todoist.manifest.taskFeatures).toEqual({
+			create: true,
+			complete: true,
+			reschedule: true
+		});
+	});
+
+	it('reschedules: reads the task, then posts the new due day', async () => {
+		const posted: unknown[] = [];
+		const dues: Record<string, unknown> = {
+			plain: { date: '2026-11-10' },
+			timed: { date: '2026-11-10T09:30:00' },
+			utc: { date: '2026-11-10T08:00:00Z' },
+			none: null,
+			repeat: { date: '2026-11-10', is_recurring: true }
+		};
+		server.use(
+			http.get(`${TODOIST_BASE}/tasks/:id`, ({ params }) =>
+				HttpResponse.json(item(String(params.id), { due: dues[String(params.id)] }))
+			),
+			http.post(`${TODOIST_BASE}/tasks/:id`, async ({ request, params }) => {
+				posted.push([params.id, await request.json()]);
+				return HttpResponse.json(item(String(params.id)));
+			})
+		);
+		const t = provider().tasks!;
+		await t.rescheduleTask!('plain', '2026-11-20');
+		await t.rescheduleTask!('timed', '2026-11-20');
+		await t.rescheduleTask!('utc', '2026-11-20');
+		await t.rescheduleTask!('none', '2026-11-20');
+		await t.rescheduleTask!('plain', null);
+		expect(posted).toEqual([
+			['plain', { due_date: '2026-11-20' }],
+			['timed', { due_string: '2026-11-20 09:30', due_lang: 'en' }],
+			['utc', { due_datetime: '2026-11-20T08:00:00Z' }],
+			['none', { due_date: '2026-11-20' }],
+			['plain', { due_string: 'no date' }]
+		]);
+		await expect(t.rescheduleTask!('repeat', '2026-11-20')).rejects.toBeInstanceOf(
+			ProviderRecurringError
+		);
+		expect(posted).toHaveLength(5);
 	});
 });

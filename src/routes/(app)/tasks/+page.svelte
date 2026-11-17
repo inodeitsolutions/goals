@@ -1,17 +1,10 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import { taskErrorText } from '../../../lib/task-errors';
 	import TaskBoard from '../../../lib/components/TaskBoard.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-
-	const taskErrors = $derived({
-		auth: m.task_error_auth(),
-		rate_limited: m.task_error_rate(),
-		failed: m.task_error_failed(),
-		unsupported: m.task_error_unsupported(),
-		not_found: m.task_error_not_found()
-	});
 </script>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -31,7 +24,7 @@
 </div>
 
 {#if form && 'taskError' in form}
-	<p class="error-text mb-2">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
+	<p class="error-text mb-2">{taskErrorText(form.taskError)}</p>
 {/if}
 
 {#key data.goalId}
@@ -41,5 +34,6 @@
 		weekStart={data.weekStart}
 		showGoals={!data.goalId}
 		completeAction="?/complete"
+		rescheduleAction="?/reschedule"
 	/>
 {/key}

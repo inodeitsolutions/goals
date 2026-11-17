@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import {
 	ProviderAuthError,
 	ProviderRateLimitError,
+	ProviderRecurringError,
 	type TaskDraft,
 	type TaskInput
 } from '../integrations/sdk';
@@ -10,8 +11,9 @@ import {
 const remote = vi.hoisted(() => ({
 	created: [] as unknown[],
 	completed: [] as string[],
+	moved: [] as [string, string | null][],
 	failWith: null as null | Error,
-	features: { create: true, complete: true }
+	features: { create: true, complete: true, reschedule: true } as Record<string, boolean>
 }));
 
 vi.mock('../integrations/registry', async () => {
@@ -73,6 +75,10 @@ vi.mock('../integrations/registry', async () => {
 				completeTask: async (id: string) => {
 					if (remote.failWith) throw remote.failWith;
 					remote.completed.push(id);
+				},
+				rescheduleTask: async (id: string, day: string | null) => {
+					if (remote.failWith) throw remote.failWith;
+					remote.moved.push([id, day]);
 				}
 			}
 		})
@@ -85,7 +91,7 @@ const { createGoal, addPhase, listPhases } = await import('../repos/goals');
 const { createIntegration } = await import('../repos/integrations');
 const { addRule, listRules, listGoalTasks, getTaskWithRef } = await import('../repos/tasks');
 const { rebuildLinks } = await import('./links');
-const { createTaskFromRule, completeTask } = await import('./task-actions');
+const { createTaskFromRule, completeTask, rescheduleTask } = await import('./task-actions');
 const { db } = await import('../db');
 const { tasks } = await import('../db/schema');
 
@@ -153,12 +159,12 @@ describe('createTaskFromRule', () => {
 			ok: false,
 			error: 'unsupported'
 		});
-		remote.features = { create: false, complete: true };
+		remote.features = { create: false, complete: true, reschedule: true };
 		expect(await createTaskFromRule(A, { ruleId: goalRule, title: 'x' })).toEqual({
 			ok: false,
 			error: 'unsupported'
 		});
-		remote.features = { create: true, complete: true };
+		remote.features = { create: true, complete: true, reschedule: true };
 	});
 
 	it('maps provider failures to safe error codes and stores nothing', async () => {
@@ -189,6 +195,54 @@ describe('createTaskFromRule', () => {
 			error: 'not_found'
 		});
 		expect(remote.created.length).toBe(n);
+	});
+});
+
+describe('rescheduleTask', () => {
+	let taskId: string;
+	beforeAll(async () => {
+		const r = await createTaskFromRule(A, {
+			ruleId: goalRule,
+			title: 'Move me',
+			dueDate: '2026-11-20'
+		});
+		expect(r.ok).toBe(true);
+		taskId = (await listGoalTasks(A, goalId)).find((t) => t.title === 'Move me')!.id;
+	});
+	const due = async () => (await listGoalTasks(A, goalId)).find((t) => t.id === taskId)!.dueDate;
+
+	it('moves the task at the provider and mirrors the day locally', async () => {
+		expect(await rescheduleTask(A, taskId, '2026-11-25')).toEqual({ ok: true });
+		const ext = (await getTaskWithRef(A, taskId))!.externalId;
+		expect(remote.moved.at(-1)).toEqual([ext, '2026-11-25']);
+		expect(await due()).toBe('2026-11-25');
+		expect(await rescheduleTask(A, taskId, null)).toEqual({ ok: true });
+		expect(await due()).toBeNull();
+	});
+
+	it('skips a no-op, refuses recurring tasks, other users and unsupported sources', async () => {
+		const n = remote.moved.length;
+		expect(await rescheduleTask(A, taskId, null)).toEqual({ ok: true });
+		expect(remote.moved.length).toBe(n);
+
+		remote.failWith = new ProviderRecurringError();
+		expect(await rescheduleTask(A, taskId, '2026-12-01')).toEqual({
+			ok: false,
+			error: 'recurring'
+		});
+		remote.failWith = null;
+		expect(await due()).toBeNull();
+
+		expect(await rescheduleTask(B, taskId, '2026-12-01')).toEqual({
+			ok: false,
+			error: 'not_found'
+		});
+		remote.features = { create: true, complete: true, reschedule: false };
+		expect(await rescheduleTask(A, taskId, '2026-12-01')).toEqual({
+			ok: false,
+			error: 'unsupported'
+		});
+		remote.features = { create: true, complete: true, reschedule: true };
 	});
 });
 

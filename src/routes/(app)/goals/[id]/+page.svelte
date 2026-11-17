@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
+	import { taskErrorText } from '../../../../lib/task-errors';
 	import Icon from '../../../../lib/components/Icon.svelte';
 	import PhaseTimeline from '../../../../lib/components/PhaseTimeline.svelte';
 	import TaskBoard from '../../../../lib/components/TaskBoard.svelte';
+	import RescheduleMenu from '../../../../lib/components/RescheduleMenu.svelte';
 	import MetricChart from '../../../../lib/components/MetricChart.svelte';
 	import { fmtDate, fmtDateTime, fmtNumber } from '../../../../lib/format';
 	import { metricName } from '../../../../lib/metric-labels';
@@ -78,15 +80,10 @@
 			: account.tasks.map((t) => ({ value: t.id, label: t.title }));
 	});
 	const phaseName = (id: string | null) => s.phases.find((p) => p.id === id)?.title;
-	const taskErrors = $derived({
-		auth: m.task_error_auth(),
-		rate_limited: m.task_error_rate(),
-		failed: m.task_error_failed(),
-		unsupported: m.task_error_unsupported(),
-		not_found: m.task_error_not_found()
-	});
 	const canComplete = (integrationId: string) =>
 		data.completableIntegrations.includes(integrationId);
+	const canReschedule = (integrationId: string) =>
+		data.reschedulableIntegrations.includes(integrationId);
 	const prioLabel = (p: number) => `P${5 - p}`; // Todoist shows 4 (highest) as p1
 
 	// Metrics sharing a group (blood pressure) are drawn on one chart.
@@ -330,7 +327,7 @@
 	</div>
 
 	{#if form && 'taskError' in form}
-		<p class="error-text">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
+		<p class="error-text">{taskErrorText(form.taskError)}</p>
 	{/if}
 
 	{#if data.createRules.length}
@@ -374,6 +371,7 @@
 			today={data.today}
 			weekStart={data.weekStart}
 			completeAction="?/taskComplete"
+			rescheduleAction="?/taskReschedule"
 		/>
 	{:else}
 		{#if s.openTasks.length + s.completedTasks.length === 0}
@@ -403,10 +401,19 @@
 								{#if t.phaseId}<span class="muted ml-2">{phaseName(t.phaseId)}</span>{/if}
 							</span>
 						</div>
-						<div class="muted shrink-0 text-right">
+						<div class="muted flex shrink-0 items-center gap-1 text-right">
 							{[t.dueDate && m.task_due({ date: fmtDate(t.dueDate) }), prioLabel(t.priority)]
 								.filter(Boolean)
 								.join(' · ')}
+							{#if canReschedule(t.integrationId)}
+								<RescheduleMenu
+									taskId={t.id}
+									action="?/taskReschedule"
+									today={data.today}
+									weekStart={data.weekStart}
+									current={t.dueDate}
+								/>
+							{/if}
 						</div>
 					</li>
 				{/each}

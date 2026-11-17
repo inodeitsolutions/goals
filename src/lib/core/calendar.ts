@@ -70,6 +70,8 @@ export interface BoardTask {
 	phaseTitle: string | null;
 	/** Whether the source integration can complete this task from the app. */
 	canComplete: boolean;
+	/** Whether its due date can be changed from the app. */
+	canReschedule: boolean;
 }
 
 /** The day a task is shown on, or null for "no date". */

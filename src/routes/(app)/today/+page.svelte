@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
+	import { taskErrorText } from '../../../lib/task-errors';
 	import Icon from '../../../lib/components/Icon.svelte';
+	import RescheduleMenu from '../../../lib/components/RescheduleMenu.svelte';
 	import { alertDot, alertText } from '../../../lib/alert-text';
 	import { fmtDayMonth, fmtWeekday } from '../../../lib/format';
 	import { metricName } from '../../../lib/metric-labels';
@@ -10,13 +12,6 @@
 
 	let { data, form }: PageProps = $props();
 
-	const taskErrors = $derived({
-		auth: m.task_error_auth(),
-		rate_limited: m.task_error_rate(),
-		failed: m.task_error_failed(),
-		unsupported: m.task_error_unsupported(),
-		not_found: m.task_error_not_found()
-	});
 	const prioEdge = {
 		4: 'border-l-red-500',
 		3: 'border-l-amber-500',
@@ -78,7 +73,7 @@
 <div class="grid gap-4 lg:grid-cols-5">
 	<section class="flex flex-col gap-3 lg:col-span-3">
 		{#if form && 'taskError' in form}
-			<p class="error-text">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
+			<p class="error-text">{taskErrorText(form.taskError)}</p>
 		{/if}
 		{#each [{ title: m.col_overdue(), list: data.overdue, late: true }, { title: m.today_due(), list: data.dueToday, late: false }] as group (group.title)}
 			{#if group.list.length || !group.late}
@@ -129,6 +124,15 @@
 											{#if group.late && t.dueDate}· {fmtDayMonth(t.dueDate)}{/if}
 										</div>
 									</div>
+									{#if t.canReschedule}
+										<RescheduleMenu
+											taskId={t.id}
+											action="?/reschedule"
+											today={data.today}
+											weekStart={data.weekStart}
+											current={t.dueDate}
+										/>
+									{/if}
 								</li>
 							{/each}
 						</ul>

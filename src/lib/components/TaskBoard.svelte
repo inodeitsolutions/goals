@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { deserialize, enhance } from '$app/forms';
+	import { invalidateAll } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages.js';
 	import {
 		addDays,
@@ -12,6 +13,8 @@
 		type BoardTask
 	} from '../core/calendar';
 	import Icon from './Icon.svelte';
+	import RescheduleMenu from './RescheduleMenu.svelte';
+	import { taskErrorText } from '../task-errors';
 	import { fmtDayMonth, fmtDayNumber, fmtMonthYear, fmtWeekday } from '../format';
 
 	let {
@@ -19,7 +22,8 @@
 		today,
 		weekStart,
 		showGoals = false,
-		completeAction = ''
+		completeAction = '',
+		rescheduleAction = ''
 	}: {
 		tasks: BoardTask[];
 		today: string;
@@ -27,6 +31,8 @@
 		showGoals?: boolean;
 		/** Form action that completes a task (omit for a read-only board). */
 		completeAction?: string;
+		/** Form action that moves a task (`id`, `dueDate`); enables the menu and drag & drop. */
+		rescheduleAction?: string;
 	} = $props();
 
 	let mode = $state<'kanban' | 'calendar'>('kanban');
@@ -59,6 +65,49 @@
 					? 'border-l-amber-500'
 					: 'border-l-emerald-500';
 
+	// Drag & drop: a card dropped on a day (or "No date", '') is moved there through the action.
+	let dragId = $state<string | null>(null);
+	let over = $state<string | null>(null);
+	let moveError = $state<string | null>(null);
+	const canMove = (t: BoardTask) => !!rescheduleAction && t.canReschedule && t.status === 'open';
+
+	async function move(id: string, day: string) {
+		const task = tasks.find((t) => t.id === id);
+		if (!task || (task.dueDate ?? '') === day) return;
+		const body = new FormData();
+		body.set('id', id);
+		body.set('dueDate', day);
+		const res = await fetch(rescheduleAction, {
+			method: 'POST',
+			body,
+			headers: { 'x-sveltekit-action': 'true' }
+		});
+		const result = deserialize(await res.text());
+		moveError = result.type === 'failure' ? taskErrorText(result.data?.taskError) : null;
+		await invalidateAll();
+	}
+
+	function dropzone(day: string) {
+		return {
+			ondragover: (e: DragEvent) => {
+				if (!dragId) return;
+				e.preventDefault();
+				over = day;
+			},
+			ondragleave: () => {
+				if (over === day) over = null;
+			},
+			ondrop: (e: DragEvent) => {
+				e.preventDefault();
+				const id = dragId;
+				dragId = over = null;
+				if (id) void move(id, day);
+			}
+		};
+	}
+	const dropRing = (day: string) =>
+		over === day ? 'ring-2 ring-blue-500 ring-offset-1 dark:ring-offset-neutral-950' : '';
+
 	function openDay(d: string) {
 		anchor = d;
 		range = 'week';
@@ -67,7 +116,16 @@
 
 {#snippet card(t: BoardTask)}
 	<div
-		class="rounded-lg border border-l-[3px] border-neutral-200 bg-white p-2 text-sm shadow-xs dark:border-neutral-800 dark:bg-neutral-900 {prioEdge(
+		draggable={canMove(t)}
+		ondragstart={(e) => {
+			e.dataTransfer?.setData('text/plain', t.id);
+			dragId = t.id;
+		}}
+		ondragend={() => (dragId = over = null)}
+		role="listitem"
+		class="rounded-lg border {canMove(t)
+			? 'cursor-grab active:cursor-grabbing'
+			: ''} border-l-[3px] border-neutral-200 bg-white p-2 text-sm shadow-xs dark:border-neutral-800 dark:bg-neutral-900 {prioEdge(
 			t
 		)} {t.status === 'completed' ? 'opacity-60' : ''}"
 	>
@@ -92,6 +150,17 @@
 				>
 			{:else}
 				<span class={t.status === 'completed' ? 'line-through' : ''}>{t.title}</span>
+			{/if}
+			{#if canMove(t)}
+				<div class="ml-auto shrink-0">
+					<RescheduleMenu
+						taskId={t.id}
+						action={rescheduleAction}
+						{today}
+						{weekStart}
+						current={t.dueDate}
+					/>
+				</div>
 			{/if}
 		</div>
 		{#if showGoals && t.goals.length}
@@ -155,11 +224,17 @@
 	</div>
 </div>
 
-<div class="mb-3 font-semibold tracking-tight">{title}</div>
+<div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+	<span class="font-semibold tracking-tight">{title}</span>
+	{#if !monthMode && tasks.some(canMove)}
+		<span class="muted hidden text-xs md:inline">{m.board_drag_hint()}</span>
+	{/if}
+</div>
 
 {#if tasks.length === 0}
 	<p class="muted">{m.board_empty()}</p>
 {/if}
+{#if moveError}<p class="error-text mb-2">{moveError}</p>{/if}
 
 {#if mode === 'kanban'}
 	<div class="flex gap-3 overflow-x-auto pb-3">
@@ -178,9 +253,10 @@
 		{/if}
 		{#each days as d (d)}
 			<section
+				{...dropzone(d)}
 				class="w-64 shrink-0 rounded-xl p-2 {d === today
 					? 'bg-blue-50 ring-1 ring-blue-200 dark:bg-blue-950/30 dark:ring-blue-900'
-					: 'bg-neutral-200/50 dark:bg-neutral-900/60'}"
+					: 'bg-neutral-200/50 dark:bg-neutral-900/60'} {dropRing(d)}"
 			>
 				{@render dayHeader(d)}
 				<div class="flex flex-col gap-2">
@@ -188,7 +264,10 @@
 				</div>
 			</section>
 		{/each}
-		<section class="w-64 shrink-0 rounded-xl bg-neutral-200/50 p-2 dark:bg-neutral-900/60">
+		<section
+			{...dropzone('')}
+			class="w-64 shrink-0 rounded-xl bg-neutral-200/50 p-2 dark:bg-neutral-900/60 {dropRing('')}"
+		>
 			<div class="mb-2 flex items-baseline justify-between font-medium">
 				{m.col_no_date()}
 				<span class="muted tabular-nums">{board.noDate.length}</span>
@@ -202,9 +281,12 @@
 	<div class="flex flex-col gap-2">
 		{#each days as d (d)}
 			<section
+				{...dropzone(d)}
 				class="grid gap-2 rounded-xl border p-2 sm:grid-cols-[8rem_1fr] {d === today
 					? 'border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/30'
-					: 'border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900/60'}"
+					: 'border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900/60'} {dropRing(
+					d
+				)}"
 			>
 				<div>{@render dayHeader(d)}</div>
 				<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
