@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from '../../../../lib/components/Icon.svelte';
 	import PhaseTimeline from '../../../../lib/components/PhaseTimeline.svelte';
 	import TaskBoard from '../../../../lib/components/TaskBoard.svelte';
 	import MetricChart from '../../../../lib/components/MetricChart.svelte';
@@ -12,6 +13,28 @@
 	let { data, form }: PageProps = $props();
 	const s = $derived(data.summary);
 	const g = $derived(s.goal);
+
+	const typeLabel = $derived(
+		g.type === 'metric' ? m.type_metric() : g.type === 'project' ? m.type_project() : m.type_area()
+	);
+	const statusBadge = $derived(
+		{ on_track: 'badge-ok', behind: 'badge-bad', inactive: 'badge-warn', no_data: 'badge-idle' }[
+			s.status
+		]
+	);
+	const statusLabel = $derived(
+		s.status === 'on_track'
+			? m.status_on_track()
+			: s.status === 'behind'
+				? m.status_behind()
+				: s.status === 'inactive'
+					? m.status_inactive({ days: s.idleDays ?? 0 })
+					: m.status_no_data()
+	);
+	// Destructive forms ask first; `enhance` then proceeds as usual.
+	const confirmDelete: SubmitFunction = ({ cancel }) => {
+		if (!confirm(m.confirm_delete())) cancel();
+	};
 
 	const phaseLabel = $derived({
 		done: m.phase_status_done(),
@@ -33,8 +56,12 @@
 
 	// Rule form state: pick account -> rule type -> value (container or task).
 	let taskView = $state<'list' | 'board'>('list');
-	let ruleAccountId = $state('');
-	let ruleTypeId = $state('');
+	// Start on the first account/type: an empty value would leave both selects blank and the
+	// form would post without them.
+	// svelte-ignore state_referenced_locally
+	let ruleAccountId = $state(data.ruleAccounts[0]?.id ?? '');
+	// svelte-ignore state_referenced_locally
+	let ruleTypeId = $state(data.ruleAccounts[0]?.ruleTypes[0]?.id ?? '');
 	const account = $derived(
 		data.ruleAccounts.find((a) => a.id === ruleAccountId) ?? data.ruleAccounts[0]
 	);
@@ -73,12 +100,29 @@
 	});
 </script>
 
-<div class="mb-4 flex flex-wrap items-start justify-between gap-2">
-	<div>
-		<a class="muted hover:underline" href="/">← {m.back()}</a>
-		<h1 class="text-2xl font-semibold">{g.title}</h1>
+<a class="link-quiet mb-2 inline-flex items-center gap-0.5" href="/">
+	<Icon name="left" class="size-4" />{m.back()}
+</a>
+<div class="mb-6 flex flex-wrap items-start justify-between gap-3">
+	<div class="min-w-0 flex-1">
+		<div class="mb-1 flex flex-wrap items-center gap-2">
+			<span
+				class="text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400"
+				>{typeLabel}</span
+			>
+			{#if g.status === 'active'}<span class="badge {statusBadge}">{statusLabel}</span>{/if}
+		</div>
+		<h1 class="page-title">{g.title}</h1>
 		{#if g.description}<p class="mt-1">{g.description}</p>{/if}
 		{#if g.why}<p class="muted mt-1 italic">{g.why}</p>{/if}
+		{#if s.progress !== null}
+			<div class="mt-3 flex max-w-md items-center gap-2">
+				<div class="progress flex-1">
+					<div class="progress-bar" style="width:{Math.round(s.progress * 100)}%"></div>
+				</div>
+				<span class="text-sm font-medium tabular-nums">{Math.round(s.progress * 100)}%</span>
+			</div>
+		{/if}
 	</div>
 	<form method="POST" action="?/status" use:enhance class="flex gap-2">
 		{#if g.status === 'active'}
@@ -92,7 +136,7 @@
 
 {#if g.type === 'metric'}
 	<section class="mb-6 flex flex-col gap-4">
-		<h2 class="text-lg font-semibold">{m.metrics_section()}</h2>
+		<h2 class="section-title">{m.metrics_section()}</h2>
 		{#if s.metrics.length === 0}<p class="muted">{m.no_metrics_linked()}</p>{/if}
 
 		{#each chartGroups as group (group[0].goalMetricId)}
@@ -109,9 +153,9 @@
 								{mt.metric.unit}
 							</span>
 							<span class="muted">{Math.round(mt.progress * 100)}%</span>
-							<form method="POST" action="?/unlink" use:enhance>
+							<form method="POST" action="?/unlink" use:enhance={confirmDelete}>
 								<input type="hidden" name="id" value={mt.goalMetricId} />
-								<button class="muted hover:underline">{m.unlink()}</button>
+								<button class="link-quiet">{m.unlink()}</button>
 							</form>
 						</div>
 					</div>
@@ -135,7 +179,7 @@
 						/>
 					</div>
 				{/if}
-				<a class="muted mt-2 inline-block underline" href={`/metrics/${group[0].metric.id}`}
+				<a class="link-quiet mt-2 inline-block underline" href={`/metrics/${group[0].metric.id}`}
 					>{m.entries_title()}</a
 				>
 			</div>
@@ -178,7 +222,7 @@
 
 {#if g.type === 'project'}
 	<section class="mb-6 flex flex-col gap-3">
-		<h2 class="text-lg font-semibold">{m.phases_section()}</h2>
+		<h2 class="section-title">{m.phases_section()}</h2>
 		<PhaseTimeline
 			phases={s.phases}
 			goalStart={g.startDate}
@@ -201,9 +245,9 @@
 						<input type="hidden" name="done" value={p.done ? '0' : '1'} />
 						<button class="btn-ghost">{p.done ? m.mark_undone() : m.mark_done()}</button>
 					</form>
-					<form method="POST" action="?/phaseDelete" use:enhance>
+					<form method="POST" action="?/phaseDelete" use:enhance={confirmDelete}>
 						<input type="hidden" name="id" value={p.id} />
-						<button class="muted hover:underline">{m.delete()}</button>
+						<button class="link-quiet">{m.delete()}</button>
 					</form>
 				</div>
 			</div>
@@ -228,23 +272,25 @@
 
 <section class="mb-6 flex flex-col gap-3">
 	<div class="flex items-center justify-between gap-2">
-		<h2 class="text-lg font-semibold">{m.tasks_section()}</h2>
-		<div class="flex gap-1">
+		<h2 class="section-title">{m.tasks_section()}</h2>
+		<div class="seg">
 			<button
 				type="button"
-				class={taskView === 'list' ? 'btn' : 'btn-ghost'}
+				class="seg-item {taskView === 'list' ? 'seg-on' : ''}"
+				aria-pressed={taskView === 'list'}
 				onclick={() => (taskView = 'list')}>{m.goal_view_list()}</button
 			>
 			<button
 				type="button"
-				class={taskView === 'board' ? 'btn' : 'btn-ghost'}
+				class="seg-item {taskView === 'board' ? 'seg-on' : ''}"
+				aria-pressed={taskView === 'board'}
 				onclick={() => (taskView = 'board')}>{m.goal_view_board()}</button
 			>
 		</div>
 	</div>
 
 	{#if form && 'taskError' in form}
-		<p class="text-sm text-red-600">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
+		<p class="error-text">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
 	{/if}
 
 	{#if data.createRules.length}
@@ -295,21 +341,19 @@
 		{/if}
 		{#if s.openTasks.length}
 			<h3 class="muted mt-1">{m.tasks_open()} ({s.openTasks.length})</h3>
-			<ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+			<ul class="card divide-y divide-neutral-100 py-1 dark:divide-neutral-800">
 				{#each s.openTasks as t (t.id)}
-					<li class="flex items-center justify-between gap-2 py-2">
-						<div class="flex items-center gap-2">
+					<li class="flex items-center justify-between gap-2 py-2.5">
+						<div class="flex min-w-0 items-center gap-2.5">
 							{#if canComplete(t.integrationId)}
 								<form method="POST" action="?/taskComplete" use:enhance>
 									<input type="hidden" name="id" value={t.id} />
-									<button
-										class="flex size-6 items-center justify-center rounded-full border border-neutral-400 text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900"
-										title={m.task_complete()}
-										aria-label={m.task_complete()}>✓</button
+									<button class="check" title={m.task_complete()} aria-label={m.task_complete()}
+										><Icon name="check" class="size-3.5" /></button
 									>
 								</form>
 							{/if}
-							<span>
+							<span class="min-w-0 break-words">
 								{#if t.url}<a
 										class="hover:underline"
 										href={t.url}
@@ -320,8 +364,9 @@
 							</span>
 						</div>
 						<div class="muted shrink-0 text-right">
-							{#if t.dueDate}{m.task_due({ date: fmtDate(t.dueDate) })} ·
-							{/if}{prioLabel(t.priority)}
+							{[t.dueDate && m.task_due({ date: fmtDate(t.dueDate) }), prioLabel(t.priority)]
+								.filter(Boolean)
+								.join(' · ')}
 						</div>
 					</li>
 				{/each}
@@ -354,9 +399,9 @@
 							· {m.rule_scope_phase({ phase: phaseName(r.phaseId) ?? '' })}</span
 						>{/if}
 				</div>
-				<form method="POST" action="?/ruleDelete" use:enhance>
+				<form method="POST" action="?/ruleDelete" use:enhance={confirmDelete}>
 					<input type="hidden" name="id" value={r.id} />
-					<button class="muted hover:underline">{m.rule_remove()}</button>
+					<button class="link-quiet">{m.rule_remove()}</button>
 				</form>
 			</li>
 		{/each}
@@ -371,7 +416,13 @@
 		<form method="POST" action="?/ruleAdd" use:enhance class="card grid gap-3 sm:grid-cols-4">
 			<div>
 				<label class="label" for="rIntegration">{m.rule_integration()}</label>
-				<select class="input" id="rIntegration" name="integrationId" bind:value={ruleAccountId}>
+				<select
+					class="input"
+					id="rIntegration"
+					name="integrationId"
+					bind:value={ruleAccountId}
+					onchange={() => (ruleTypeId = account?.ruleTypes[0]?.id ?? '')}
+				>
 					{#each data.ruleAccounts as a (a.id)}<option value={a.id}>{a.label}</option>{/each}
 				</select>
 			</div>
@@ -403,7 +454,7 @@
 </section>
 
 <section class="mb-6 flex flex-col gap-3">
-	<h2 class="text-lg font-semibold">{m.notes_section()}</h2>
+	<h2 class="section-title">{m.notes_section()}</h2>
 	<form method="POST" action="?/note" use:enhance class="flex gap-2">
 		<input class="input" name="body" required />
 		<button class="btn shrink-0">{m.add_note()}</button>
@@ -416,12 +467,6 @@
 	{/each}
 </section>
 
-<form
-	method="POST"
-	action="?/delete"
-	use:enhance={({ cancel }) => {
-		if (!confirm(m.confirm_delete())) cancel();
-	}}
->
+<form method="POST" action="?/delete" use:enhance={confirmDelete}>
 	<button class="btn-danger">{m.delete()}</button>
 </form>

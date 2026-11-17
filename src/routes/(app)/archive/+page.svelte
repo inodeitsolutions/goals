@@ -10,7 +10,7 @@
 	]);
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">{m.archive_title()}</h1>
+<h1 class="page-title mb-4">{m.archive_title()}</h1>
 
 {#if data.completed.length + data.abandoned.length === 0}
 	<p class="muted">{m.archive_empty()}</p>
@@ -19,7 +19,7 @@
 {#each groups as g (g.title)}
 	{#if g.items.length}
 		<h2 class="mt-4 mb-2 font-semibold">{g.title}</h2>
-		<ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+		<ul class="card divide-y divide-neutral-100 py-1 dark:divide-neutral-800">
 			{#each g.items as it (it.id)}
 				<li class="flex items-center justify-between py-2">
 					<a class="hover:underline" href={`/goals/${it.id}`}>{it.title}</a>

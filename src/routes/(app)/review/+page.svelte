@@ -16,13 +16,13 @@
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 	<div>
-		<h1 class="text-2xl font-semibold">{m.review_title()}</h1>
+		<h1 class="page-title">{m.review_title()}</h1>
 		<p class="muted">{range}</p>
 	</div>
-	<div class="flex gap-1">
-		<a class={data.isLastWeek ? 'btn' : 'btn-ghost'} href="/review">{m.review_last_week()}</a>
+	<div class="seg">
+		<a class="seg-item {data.isLastWeek ? 'seg-on' : ''}" href="/review">{m.review_last_week()}</a>
 		<a
-			class={data.weekStart === data.thisWeekStart ? 'btn' : 'btn-ghost'}
+			class="seg-item {data.weekStart === data.thisWeekStart ? 'seg-on' : ''}"
 			href={`/review?week=${data.thisWeekStart}`}>{m.review_this_week()}</a
 		>
 	</div>
@@ -50,11 +50,8 @@
 	<p class="muted">{m.review_empty()}</p>
 {:else}
 	<div class="mb-3 flex items-center gap-2">
-		<div class="h-2 flex-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
-			<div
-				class="h-full bg-neutral-900 dark:bg-neutral-100"
-				style="width:{((step + 1) / total) * 100}%"
-			></div>
+		<div class="progress flex-1">
+			<div class="progress-bar" style="width:{((step + 1) / total) * 100}%"></div>
 		</div>
 		<span class="muted shrink-0">{m.review_step({ n: step + 1, total })}</span>
 	</div>
@@ -90,7 +87,7 @@
 						>{data.focusByGoal[current.goalId] ?? ''}</textarea
 					>
 				</div>
-				{#if form && 'invalid' in form}<p class="text-sm text-red-600">!</p>{/if}
+				{#if form && 'invalid' in form}<p class="error-text">!</p>{/if}
 				<div class="flex gap-2">
 					<button type="button" class="btn-ghost" disabled={step === 0} onclick={() => (step -= 1)}
 						>{m.review_prev()}</button
@@ -134,7 +131,7 @@
 {#if data.history.length}
 	<section class="mt-8">
 		<h2 class="mb-2 font-semibold">{m.review_history()}</h2>
-		<ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+		<ul class="card divide-y divide-neutral-100 py-1 dark:divide-neutral-800">
 			{#each data.history as h (h.weekStart)}
 				<li class="flex items-center justify-between py-2">
 					<a class="hover:underline" href={`/review?week=${h.weekStart}`}>{fmtDate(h.weekStart)}</a>

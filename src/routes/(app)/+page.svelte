@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from '../../lib/components/Icon.svelte';
 	import GoalCard from '../../lib/components/GoalCard.svelte';
 	import type { PageProps } from './$types';
 
@@ -26,30 +27,37 @@
 	const dot = { high: 'bg-red-500', medium: 'bg-amber-500', low: 'bg-neutral-400' } as const;
 </script>
 
-<div class="mb-4 flex items-center justify-between">
-	<h1 class="text-2xl font-semibold">{m.dashboard_title()}</h1>
-	<a class="btn" href="/goals/new">{m.goal_new()}</a>
+<div class="mb-5 flex items-center justify-between gap-2">
+	<h1 class="page-title">{m.dashboard_title()}</h1>
+	<a class="btn" href="/goals/new"><Icon name="plus" class="size-4" />{m.goal_new()}</a>
 </div>
 
 {#if data.reviewDue}
 	<a
 		href="/review"
-		class="card mb-4 flex items-center justify-between gap-2 border-blue-300 bg-blue-50 hover:border-blue-400 dark:border-blue-900 dark:bg-blue-950/40"
+		class="card card-link mb-4 flex items-center justify-between gap-3 border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/40"
 	>
-		<span>{m.review_due_banner()}</span>
-		<span class="font-medium">{m.review_open()} →</span>
+		<span class="flex items-center gap-2.5">
+			<Icon name="review" class="size-5 text-blue-600 dark:text-blue-400" />
+			{m.review_due_banner()}
+		</span>
+		<span class="flex shrink-0 items-center font-medium text-blue-700 dark:text-blue-300">
+			{m.review_open()}<Icon name="right" class="size-4" />
+		</span>
 	</a>
 {/if}
 
 {#if data.alerts.length}
 	<section class="card mb-4">
-		<h2 class="mb-2 font-semibold">{m.alerts_title()}</h2>
-		<ul class="flex flex-col gap-1.5">
+		<h2 class="mb-1 font-semibold">{m.alerts_title()}</h2>
+		<ul class="divide-y divide-neutral-100 dark:divide-neutral-800">
 			{#each data.alerts as a, i (i)}
-				<li class="flex items-center gap-2 text-sm">
-					<span class="size-2 shrink-0 rounded-full {dot[a.severity]}"></span>
-					<a class="font-medium hover:underline" href={`/goals/${a.goalId}`}>{a.goalTitle}</a>
-					<span class="muted">{alertText(a)}</span>
+				<li>
+					<a class="group flex items-baseline gap-2.5 py-2 text-sm" href={`/goals/${a.goalId}`}>
+						<span class="size-2 shrink-0 translate-y-[-1px] rounded-full {dot[a.severity]}"></span>
+						<span class="font-medium group-hover:underline">{a.goalTitle}</span>
+						<span class="muted">{alertText(a)}</span>
+					</a>
 				</li>
 			{/each}
 		</ul>
@@ -57,7 +65,11 @@
 {/if}
 
 {#if data.cards.length === 0}
-	<p class="muted">{m.dashboard_empty()}</p>
+	<div class="card flex flex-col items-center gap-3 py-12 text-center">
+		<img src="/icon.svg" alt="" class="size-12 rounded-xl opacity-80" />
+		<p class="muted">{m.dashboard_empty()}</p>
+		<a class="btn" href="/goals/new"><Icon name="plus" class="size-4" />{m.goal_new()}</a>
+	</div>
 {:else}
 	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		{#each data.cards as s (s.goal.id)}<GoalCard {s} />{/each}

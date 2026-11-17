@@ -80,7 +80,7 @@
 		<div class="text-sm">{m.review_phases_done({ titles: d.phasesDone.join(', ') })}</div>
 	{/if}
 	{#if d.phasesLate.length}
-		<div class="text-sm text-red-600">
+		<div class="error-text">
 			{m.review_phases_late({ titles: d.phasesLate.join(', ') })}
 		</div>
 	{/if}

@@ -21,7 +21,7 @@
 	}
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">{m.quick_title()}</h1>
+<h1 class="page-title mb-4">{m.quick_title()}</h1>
 
 {#if data.targets.length === 0}
 	<p class="muted">{m.quick_empty()} <a class="underline" href="/metrics">{m.nav_metrics()}</a></p>

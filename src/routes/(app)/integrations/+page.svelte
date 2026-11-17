@@ -27,7 +27,7 @@
 	}
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">{m.integrations_title()}</h1>
+<h1 class="page-title mb-4">{m.integrations_title()}</h1>
 
 <div class="mb-6 grid gap-4">
 	{#each data.accounts as a (a.id)}
@@ -62,7 +62,7 @@
 						: m.integration_never()}
 				</p>
 				{#if a.lastError}
-					<p class="text-sm text-red-600">{errorLine(a.lastError)}</p>
+					<p class="error-text">{errorLine(a.lastError)}</p>
 				{:else if a.scheduled && a.nextSyncAt}
 					<p class="muted">
 						{m.integration_next_sync({ date: fmtDateTime(a.nextSyncAt, data.user.timezone) })}
@@ -113,7 +113,7 @@
 						{/each}
 					</ul>
 				{/if}
-				{#if form && 'noFiles' in form}<p class="text-sm text-red-600">
+				{#if form && 'noFiles' in form}<p class="error-text">
 						{m.import_no_files()}
 					</p>{/if}
 			{/if}
@@ -145,7 +145,7 @@
 					/>
 					<button class="btn-ghost">{m.integration_token_replace()}</button>
 					{#if form && 'tokenFor' in form && form.tokenFor === a.id}
-						<span class="text-sm text-red-600">{m.integration_token_invalid()}</span>
+						<span class="error-text">{m.integration_token_invalid()}</span>
 					{/if}
 				</form>
 			{/if}
@@ -173,7 +173,7 @@
 			</div>
 		{/if}
 		{#if form && 'tokenInvalid' in form && !('tokenFor' in form)}
-			<p class="text-sm text-red-600 sm:col-span-3">{m.integration_token_invalid()}</p>
+			<p class="error-text sm:col-span-3">{m.integration_token_invalid()}</p>
 		{/if}
 		{#if form && 'started' in form}<p class="muted sm:col-span-3">
 				{m.integration_first_sync()}

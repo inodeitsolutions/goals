@@ -10,8 +10,8 @@
 	const hasPoints = $derived(data.series.some((s) => s.points.length > 0));
 </script>
 
-<a class="muted hover:underline" href="/metrics">← {m.back()}</a>
-<h1 class="mb-4 text-2xl font-semibold">
+<a class="link-quiet" href="/metrics">← {m.back()}</a>
+<h1 class="page-title mb-4">
 	{metricName(data.metric)} <span class="muted">{data.metric.unit}</span>
 </h1>
 
@@ -38,15 +38,15 @@
 		<label class="label" for="note">{m.entry_note()}</label>
 		<input class="input" id="note" name="note" />
 	</div>
-	{#if form?.invalid}<p class="text-sm text-red-600 sm:col-span-4">!</p>{/if}
+	{#if form?.invalid}<p class="error-text sm:col-span-4">!</p>{/if}
 	<div class="sm:col-span-4"><button class="btn">{m.entry_add()}</button></div>
 </form>
 
-<h2 class="mb-2 text-lg font-semibold">{m.entries_title()}</h2>
+<h2 class="section-title mb-2">{m.entries_title()}</h2>
 {#if data.entries.length === 0}
 	<p class="muted">{m.entries_empty()}</p>
 {:else}
-	<ul class="divide-y divide-neutral-200 dark:divide-neutral-800">
+	<ul class="card divide-y divide-neutral-100 py-1 dark:divide-neutral-800">
 		{#each data.entries as e (e.id)}
 			<li class="flex items-center justify-between gap-2 py-2">
 				<div>
@@ -56,9 +56,15 @@
 					<span class="muted ml-2">{fmtDateTime(e.at, data.user.timezone)}</span>
 					{#if e.note}<div class="muted">{e.note}</div>{/if}
 				</div>
-				<form method="POST" action="?/delete" use:enhance>
+				<form
+					method="POST"
+					action="?/delete"
+					use:enhance={({ cancel }) => {
+						if (!confirm(m.confirm_delete())) cancel();
+					}}
+				>
 					<input type="hidden" name="id" value={e.id} />
-					<button class="muted hover:underline">{m.delete()}</button>
+					<button class="link-quiet">{m.delete()}</button>
 				</form>
 			</li>
 		{/each}

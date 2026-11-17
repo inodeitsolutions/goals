@@ -11,6 +11,7 @@
 		weekDays,
 		type BoardTask
 	} from '../core/calendar';
+	import Icon from './Icon.svelte';
 	import { fmtDayMonth, fmtDayNumber, fmtMonthYear, fmtWeekday } from '../format';
 
 	let {
@@ -48,6 +49,15 @@
 	const prio = (p: number) => `P${5 - p}`; // Todoist shows 4 (highest) as p1
 	const prioClass = (p: number) =>
 		p === 4 ? 'badge-bad' : p === 3 ? 'badge-warn' : p === 2 ? 'badge-ok' : 'badge-idle';
+	// Left edge of a card in the priority colour, so urgent work stands out in a full column.
+	const prioEdge = (t: BoardTask) =>
+		t.status === 'completed' || t.priority < 2
+			? 'border-l-neutral-300 dark:border-l-neutral-700'
+			: t.priority === 4
+				? 'border-l-red-500'
+				: t.priority === 3
+					? 'border-l-amber-500'
+					: 'border-l-emerald-500';
 
 	function openDay(d: string) {
 		anchor = d;
@@ -57,19 +67,16 @@
 
 {#snippet card(t: BoardTask)}
 	<div
-		class="rounded-lg border border-neutral-200 bg-white p-2 text-sm dark:border-neutral-800 dark:bg-neutral-900 {t.status ===
-		'completed'
-			? 'opacity-60'
-			: ''}"
+		class="rounded-lg border border-l-[3px] border-neutral-200 bg-white p-2 text-sm shadow-xs dark:border-neutral-800 dark:bg-neutral-900 {prioEdge(
+			t
+		)} {t.status === 'completed' ? 'opacity-60' : ''}"
 	>
 		<div class="flex items-start gap-1.5">
 			{#if completeAction && t.canComplete && t.status === 'open'}
 				<form method="POST" action={completeAction} use:enhance class="shrink-0">
 					<input type="hidden" name="id" value={t.id} />
-					<button
-						class="flex size-5 items-center justify-center rounded-full border border-neutral-400 text-xs hover:bg-emerald-100 dark:hover:bg-emerald-900"
-						title={m.task_complete()}
-						aria-label={m.task_complete()}>✓</button
+					<button class="check size-5" title={m.task_complete()} aria-label={m.task_complete()}
+						><Icon name="check" class="size-3" /></button
 					>
 				</form>
 			{/if}
@@ -104,47 +111,51 @@
 {/snippet}
 
 <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-	<div class="flex gap-1">
+	<div class="seg">
 		<button
 			type="button"
-			class={mode === 'kanban' ? 'btn' : 'btn-ghost'}
+			class="seg-item {mode === 'kanban' ? 'seg-on' : ''}"
+			aria-pressed={mode === 'kanban'}
 			onclick={() => (mode = 'kanban')}>{m.view_kanban()}</button
 		>
 		<button
 			type="button"
-			class={mode === 'calendar' ? 'btn' : 'btn-ghost'}
+			class="seg-item {mode === 'calendar' ? 'seg-on' : ''}"
+			aria-pressed={mode === 'calendar'}
 			onclick={() => (mode = 'calendar')}>{m.view_calendar()}</button
 		>
 	</div>
 
 	{#if mode === 'calendar'}
-		<div class="flex gap-1">
+		<div class="seg">
 			<button
 				type="button"
-				class={range === 'week' ? 'btn' : 'btn-ghost'}
+				class="seg-item {range === 'week' ? 'seg-on' : ''}"
+				aria-pressed={range === 'week'}
 				onclick={() => (range = 'week')}>{m.range_week()}</button
 			>
 			<button
 				type="button"
-				class={range === 'month' ? 'btn' : 'btn-ghost'}
+				class="seg-item {range === 'month' ? 'seg-on' : ''}"
+				aria-pressed={range === 'month'}
 				onclick={() => (range = 'month')}>{m.range_month()}</button
 			>
 		</div>
 	{/if}
 
 	<div class="flex items-center gap-1">
-		<button type="button" class="btn-ghost" onclick={() => step(-1)} aria-label={m.nav_prev()}
-			>←</button
+		<button type="button" class="btn-ghost px-2" onclick={() => step(-1)} aria-label={m.nav_prev()}
+			><Icon name="left" class="size-4" /></button
 		>
 		<button type="button" class="btn-ghost" onclick={() => (anchor = today)}>{m.nav_today()}</button
 		>
-		<button type="button" class="btn-ghost" onclick={() => step(1)} aria-label={m.nav_next()}
-			>→</button
+		<button type="button" class="btn-ghost px-2" onclick={() => step(1)} aria-label={m.nav_next()}
+			><Icon name="right" class="size-4" /></button
 		>
 	</div>
 </div>
 
-<div class="mb-2 font-medium">{title}</div>
+<div class="mb-3 font-semibold tracking-tight">{title}</div>
 
 {#if tasks.length === 0}
 	<p class="muted">{m.board_empty()}</p>
@@ -153,9 +164,12 @@
 {#if mode === 'kanban'}
 	<div class="flex gap-3 overflow-x-auto pb-3">
 		{#if board.overdue.length}
-			<section class="w-64 shrink-0">
-				<div class="mb-2 font-medium text-red-600 dark:text-red-400">
-					{m.col_overdue()} ({board.overdue.length})
+			<section class="w-64 shrink-0 rounded-xl bg-red-50 p-2 dark:bg-red-950/30">
+				<div
+					class="mb-2 flex items-baseline justify-between font-medium text-red-700 dark:text-red-400"
+				>
+					{m.col_overdue()}
+					<span class="text-sm tabular-nums">{board.overdue.length}</span>
 				</div>
 				<div class="flex flex-col gap-2">
 					{#each board.overdue as t (t.id)}{@render card(t)}{/each}
@@ -164,7 +178,9 @@
 		{/if}
 		{#each days as d (d)}
 			<section
-				class="w-64 shrink-0 rounded-xl p-2 {d === today ? 'bg-blue-50 dark:bg-blue-950/30' : ''}"
+				class="w-64 shrink-0 rounded-xl p-2 {d === today
+					? 'bg-blue-50 ring-1 ring-blue-200 dark:bg-blue-950/30 dark:ring-blue-900'
+					: 'bg-neutral-200/50 dark:bg-neutral-900/60'}"
 			>
 				{@render dayHeader(d)}
 				<div class="flex flex-col gap-2">
@@ -172,8 +188,11 @@
 				</div>
 			</section>
 		{/each}
-		<section class="w-64 shrink-0">
-			<div class="mb-2 font-medium">{m.col_no_date()} ({board.noDate.length})</div>
+		<section class="w-64 shrink-0 rounded-xl bg-neutral-200/50 p-2 dark:bg-neutral-900/60">
+			<div class="mb-2 flex items-baseline justify-between font-medium">
+				{m.col_no_date()}
+				<span class="muted tabular-nums">{board.noDate.length}</span>
+			</div>
 			<div class="flex flex-col gap-2">
 				{#each board.noDate as t (t.id)}{@render card(t)}{/each}
 			</div>
@@ -183,10 +202,9 @@
 	<div class="flex flex-col gap-2">
 		{#each days as d (d)}
 			<section
-				class="grid gap-2 rounded-xl border border-neutral-200 p-2 sm:grid-cols-[8rem_1fr] dark:border-neutral-800 {d ===
-				today
-					? 'bg-blue-50 dark:bg-blue-950/30'
-					: ''}"
+				class="grid gap-2 rounded-xl border p-2 sm:grid-cols-[8rem_1fr] {d === today
+					? 'border-blue-200 bg-blue-50 dark:border-blue-900 dark:bg-blue-950/30'
+					: 'border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-900/60'}"
 			>
 				<div>{@render dayHeader(d)}</div>
 				<div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

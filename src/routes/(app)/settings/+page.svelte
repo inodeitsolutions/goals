@@ -28,7 +28,7 @@
 	}
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">{m.settings_title()}</h1>
+<h1 class="page-title mb-4">{m.settings_title()}</h1>
 
 <form
 	method="POST"
@@ -66,16 +66,19 @@
 
 <div class="card mt-4 max-w-md">
 	<div class="label">{m.theme()}</div>
-	<div class="flex gap-2">
+	<div class="seg">
 		{#each [['auto', m.theme_auto()], ['light', m.theme_light()], ['dark', m.theme_dark()]] as [v, label] (v)}
-			<button type="button" class={theme === v ? 'btn' : 'btn-ghost'} onclick={() => setTheme(v)}
-				>{label}</button
+			<button
+				type="button"
+				class="seg-item {theme === v ? 'seg-on' : ''}"
+				aria-pressed={theme === v}
+				onclick={() => setTheme(v)}>{label}</button
 			>
 		{/each}
 	</div>
 </div>
 
-<h2 class="mt-8 mb-3 text-xl font-semibold">{m.account_title()}</h2>
+<h2 class="section-title mt-8 mb-3">{m.account_title()}</h2>
 
 <form method="POST" action="?/password" use:enhance class="card flex max-w-md flex-col gap-3">
 	<h3 class="font-medium">{m.password_change()}</h3>
@@ -103,7 +106,7 @@
 		/>
 	</div>
 	{#if form && 'passwordError' in form}
-		<p class="text-sm text-red-600">
+		<p class="error-text">
 			{form.passwordError === 'wrong' ? m.password_wrong() : m.password_too_short()}
 		</p>
 	{/if}
@@ -140,6 +143,6 @@
 			required
 		/>
 	</div>
-	{#if form && 'deleteError' in form}<p class="text-sm text-red-600">{m.password_wrong()}</p>{/if}
+	{#if form && 'deleteError' in form}<p class="error-text">{m.password_wrong()}</p>{/if}
 	<div><button class="btn-danger">{m.delete_account_button()}</button></div>
 </form>

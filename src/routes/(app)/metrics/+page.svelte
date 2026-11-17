@@ -14,7 +14,7 @@
 	const catalogLabel = (key: string) => lookup[catalogMessageKey(key)]?.() ?? key;
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">{m.metrics_title()}</h1>
+<h1 class="page-title mb-4">{m.metrics_title()}</h1>
 
 {#if data.metrics.length === 0}
 	<p class="muted mb-4">{m.metrics_empty()}</p>
@@ -23,7 +23,7 @@
 		{#each data.metrics as mt (mt.id)}
 			<a
 				href={`/metrics/${mt.id}`}
-				class="card flex items-baseline justify-between gap-2 hover:border-neutral-400 dark:hover:border-neutral-600"
+				class="card card-link flex items-baseline justify-between gap-2"
 			>
 				<div>
 					<div class="font-medium">{metricName(mt)}</div>
@@ -31,7 +31,7 @@
 							{fmtDateTime(mt.latest.at, data.user.timezone)}
 						</div>{/if}
 				</div>
-				<div class="text-lg tabular-nums">
+				<div class="text-xl font-semibold tabular-nums">
 					{mt.latest ? fmtNumber(mt.latest.value, mt.decimals) : '–'}
 					<span class="muted">{mt.unit}</span>
 				</div>
@@ -42,15 +42,17 @@
 
 <section class="card max-w-xl">
 	<h2 class="mb-3 font-semibold">{m.metric_new()}</h2>
-	<div class="mb-3 flex gap-2">
+	<div class="seg mb-3">
 		<button
 			type="button"
-			class={mode === 'catalog' ? 'btn' : 'btn-ghost'}
+			class="seg-item {mode === 'catalog' ? 'seg-on' : ''}"
+			aria-pressed={mode === 'catalog'}
 			onclick={() => (mode = 'catalog')}>{m.metric_from_catalog()}</button
 		>
 		<button
 			type="button"
-			class={mode === 'custom' ? 'btn' : 'btn-ghost'}
+			class="seg-item {mode === 'custom' ? 'seg-on' : ''}"
+			aria-pressed={mode === 'custom'}
 			onclick={() => (mode = 'custom')}>{m.metric_custom()}</button
 		>
 	</div>

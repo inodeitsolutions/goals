@@ -15,7 +15,7 @@
 </script>
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-	<h1 class="text-2xl font-semibold">{m.tasks_title()}</h1>
+	<h1 class="page-title">{m.tasks_title()}</h1>
 	<form method="GET">
 		<select
 			class="input w-auto"
@@ -31,7 +31,7 @@
 </div>
 
 {#if form && 'taskError' in form}
-	<p class="mb-2 text-sm text-red-600">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
+	<p class="error-text mb-2">{taskErrors[form.taskError as keyof typeof taskErrors]}</p>
 {/if}
 
 {#key data.goalId}
@@ -40,5 +40,6 @@
 		today={data.today}
 		weekStart={data.weekStart}
 		showGoals={!data.goalId}
+		completeAction="?/complete"
 	/>
 {/key}

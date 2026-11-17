@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import { fmtDate, fmtNumber } from '../format';
+	import Icon from './Icon.svelte';
 	import { metricName } from '../metric-labels';
 	import type { GoalSummary } from '../server/services/goal-summary';
 
@@ -24,26 +25,37 @@
 					: m.status_no_data()
 	);
 	const donePhases = $derived(s.phases.filter((p) => p.done).length);
+	// The bar carries the status colour, so a glance at the dashboard shows what needs work.
+	const barColor = $derived(
+		{
+			on_track: 'bg-emerald-500',
+			behind: 'bg-red-500',
+			inactive: 'bg-amber-500',
+			no_data: 'bg-neutral-400 dark:bg-neutral-600'
+		}[s.status]
+	);
+	const pct = $derived(s.progress === null ? null : Math.round(s.progress * 100));
 </script>
 
-<a
-	href={`/goals/${s.goal.id}`}
-	class="card flex flex-col gap-3 hover:border-neutral-400 dark:hover:border-neutral-600"
->
+<a href={`/goals/${s.goal.id}`} class="card card-link flex flex-col gap-3">
 	<div class="flex items-start justify-between gap-2">
-		<div>
-			<div class="muted">{typeLabel}</div>
-			<h2 class="text-lg leading-tight font-semibold">{s.goal.title}</h2>
+		<div class="min-w-0">
+			<div
+				class="text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400"
+			>
+				{typeLabel}
+			</div>
+			<h2 class="text-lg leading-snug font-semibold tracking-tight">{s.goal.title}</h2>
 		</div>
 		<span class="badge {badge} shrink-0">{statusLabel}</span>
 	</div>
 
-	{#if s.progress !== null}
-		<div class="h-2 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
-			<div
-				class="h-full bg-neutral-900 dark:bg-neutral-100"
-				style="width:{Math.round(s.progress * 100)}%"
-			></div>
+	{#if pct !== null}
+		<div class="flex items-center gap-2">
+			<div class="progress flex-1">
+				<div class="h-full rounded-full {barColor}" style="width:{pct}%"></div>
+			</div>
+			<span class="w-9 text-right text-xs font-medium tabular-nums">{pct}%</span>
 		</div>
 	{/if}
 
@@ -52,10 +64,11 @@
 			<div class="flex justify-between gap-2">
 				<span>{metricName(mt.metric)}</span>
 				<span class="tabular-nums">
-					{mt.current === null ? '–' : fmtNumber(mt.current, mt.metric.decimals)} → {fmtNumber(
-						mt.target,
-						mt.metric.decimals
-					)}
+					<span class="font-medium"
+						>{mt.current === null ? '–' : fmtNumber(mt.current, mt.metric.decimals)}</span
+					>
+					<span class="text-neutral-400">→</span>
+					{fmtNumber(mt.target, mt.metric.decimals)}
 					{mt.metric.unit}
 				</span>
 			</div>
@@ -64,26 +77,30 @@
 			{:else if mt.etaIso}
 				<div class="muted">{m.eta_text({ date: fmtDate(mt.etaIso) })}</div>
 			{:else if mt.trendAway}
-				<div class="muted">{m.trend_away()}</div>
+				<div class="text-sm text-red-600 dark:text-red-400">{m.trend_away()}</div>
 			{/if}
 		</div>
 	{/each}
 
-	{#if s.type === 'area'}
-		<div class="muted">
-			{m.area_open_count({ n: s.openCount })} · {m.area_done_week({ n: s.doneThisWeek })}
-		</div>
-	{:else if s.openCount + s.completedCount > 0}
-		<div class="muted">
-			{m.tasks_progress({ done: s.completedCount, total: s.openCount + s.completedCount })}
-		</div>
-	{/if}
-
-	{#if s.type === 'project' && s.phases.length}
-		<div class="muted">{m.phases_done({ done: donePhases, total: s.phases.length })}</div>
-	{/if}
-
-	<div class="muted">
-		{s.nextDeadline ? m.next_deadline({ date: fmtDate(s.nextDeadline) }) : m.no_deadline()}
+	<div
+		class="muted mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-neutral-100 pt-3 dark:border-neutral-800"
+	>
+		<span class="flex items-center gap-1.5">
+			<Icon name="calendar" class="size-3.5" />
+			{s.nextDeadline ? m.next_deadline({ date: fmtDate(s.nextDeadline) }) : m.no_deadline()}
+		</span>
+		{#if s.type === 'area'}
+			<span
+				>{m.area_open_count({ n: s.openCount })} · {m.area_done_week({ n: s.doneThisWeek })}</span
+			>
+		{:else if s.openCount + s.completedCount > 0}
+			<span class="flex items-center gap-1.5">
+				<Icon name="tasks" class="size-3.5" />
+				{m.tasks_progress({ done: s.completedCount, total: s.openCount + s.completedCount })}
+			</span>
+		{/if}
+		{#if s.type === 'project' && s.phases.length}
+			<span>{m.phases_done({ done: donePhases, total: s.phases.length })}</span>
+		{/if}
 	</div>
 </a>

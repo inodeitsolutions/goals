@@ -58,9 +58,13 @@ Scheduler (60 s tick, started from `hooks.server.ts` `init`, `SYNC_ENABLED`) -> 
 - PWA: `static/manifest.webmanifest`, icons from `static/icon.svg` via `scripts/gen-icons.mjs`, `src/service-worker.ts` (own `tsconfig.service-worker.json`, checked by `pnpm check`): precached shell, network-first dashboard snapshot, cleared on logout.
 - Deploy: `Dockerfile` (multi-stage), `server.js` is the production entry. adapter-node 6 ignores the ORIGIN env var and assumes https, so `server.js` injects the origin from ORIGIN; keep it. `docker-compose.yml` (generic), `deploy/truenas/` + `docs/DEPLOY_TRUENAS.md`, `scripts/backup.sh|restore.sh|deploy-truenas.sh`.
 
+## UI
+
+Shared look lives in `src/routes/layout.css` (`.card`, `.card-link`, `.btn*`, `.seg`/`.seg-item`/`.seg-on` segmented control, `.progress`, `.check`, `.badge-*`, `.page-title`, `.section-title`, `.link-quiet`, `.error-text`); accent is blue, status colours are emerald/amber/red. Icons are inline paths in `components/Icon.svelte` (no icon package). Destructive forms confirm with `m.confirm_delete()`.
+
 ## Task board
 
-`/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. Read-only. All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Cards have a complete button when the source supports it.
+`/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. No drag/reschedule. All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Cards have a complete button when the source supports it.
 
 ## Garmin data
 

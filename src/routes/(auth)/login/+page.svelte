@@ -6,7 +6,10 @@
 </script>
 
 <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 px-4">
-	<h1 class="text-2xl font-semibold">{m.login_title()}</h1>
+	<div class="flex flex-col items-center gap-3 text-center">
+		<img src="/icon.svg" alt="" class="size-14 rounded-2xl shadow-sm" />
+		<h1 class="page-title">{m.login_title()}</h1>
+	</div>
 	<form method="POST" class="card flex flex-col gap-3">
 		<div>
 			<label class="label" for="email">{m.email()}</label>
@@ -31,14 +34,14 @@
 				required
 			/>
 		</div>
-		{#if form?.limited}<p class="text-sm text-red-600">
+		{#if form?.limited}<p class="error-text">
 				{m.login_rate_limited({ minutes: form.limited })}
 			</p>{/if}
-		{#if form?.error}<p class="text-sm text-red-600">{m.login_error()}</p>{/if}
+		{#if form?.error}<p class="error-text">{m.login_error()}</p>{/if}
 		<button class="btn" type="submit">{m.login_submit()}</button>
 	</form>
 	{#if data.registrationEnabled}
-		<p class="muted">
+		<p class="muted text-center">
 			{m.no_account()} <a class="underline" href="/register">{m.register_title()}</a>
 		</p>
 	{/if}

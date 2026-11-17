@@ -13,16 +13,17 @@
 	]);
 </script>
 
-<h1 class="mb-4 text-2xl font-semibold">{m.goal_new()}</h1>
+<h1 class="page-title mb-4">{m.goal_new()}</h1>
 
 <form method="POST" class="card flex max-w-xl flex-col gap-4">
 	<fieldset class="grid gap-2 sm:grid-cols-3">
 		<legend class="label">{m.goal_type()}</legend>
 		{#each types as t (t.id)}
 			<label
-				class="cursor-pointer rounded-lg border p-3 text-sm {type === t.id
-					? 'border-neutral-900 dark:border-neutral-100'
-					: 'border-neutral-300 dark:border-neutral-700'}"
+				class="cursor-pointer rounded-lg border p-3 text-sm transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-500 {type ===
+				t.id
+					? 'border-blue-500 bg-blue-50 ring-1 ring-blue-500 dark:bg-blue-950/40'
+					: 'border-neutral-300 hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-600'}"
 			>
 				<input class="sr-only" type="radio" name="type" value={t.id} bind:group={type} />
 				<div class="font-medium">{t.label}</div>
