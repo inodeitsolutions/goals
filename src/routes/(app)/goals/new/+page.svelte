@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import GoalFields from '../../../../lib/components/GoalFields.svelte';
 	import type { PageProps } from './$types';
 
-	let { form }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 	// svelte-ignore state_referenced_locally
 	let type = $state(form?.values?.type ?? 'metric');
 
@@ -32,51 +33,7 @@
 		{/each}
 	</fieldset>
 
-	<div>
-		<label class="label" for="title">{m.goal_title()}</label>
-		<input
-			class="input"
-			id="title"
-			name="title"
-			required
-			maxlength="255"
-			value={form?.values?.title ?? ''}
-		/>
-	</div>
-	<div>
-		<label class="label" for="description">{m.goal_description()}</label>
-		<textarea class="input" id="description" name="description" rows="2"
-			>{form?.values?.description ?? ''}</textarea
-		>
-	</div>
-	<div>
-		<label class="label" for="why">{m.goal_why()}</label>
-		<textarea class="input" id="why" name="why" rows="2">{form?.values?.why ?? ''}</textarea>
-	</div>
-	{#if type !== 'area'}
-		<div class="grid grid-cols-2 gap-3">
-			<div>
-				<label class="label" for="startDate">{m.goal_start_date()}</label>
-				<input class="input" id="startDate" name="startDate" type="date" />
-			</div>
-			<div>
-				<label class="label" for="targetDate">{m.goal_target_date()}</label>
-				<input class="input" id="targetDate" name="targetDate" type="date" />
-			</div>
-		</div>
-	{/if}
-	<div>
-		<label class="label" for="inactivityDays">{m.goal_inactivity_days()}</label>
-		<input
-			class="input"
-			id="inactivityDays"
-			name="inactivityDays"
-			type="number"
-			min="1"
-			max="365"
-			value="7"
-		/>
-	</div>
+	<GoalFields values={form?.values} areas={data.areas} showDates={type !== 'area'} />
 
 	<div class="flex gap-2">
 		<button class="btn" type="submit">{m.save()}</button>

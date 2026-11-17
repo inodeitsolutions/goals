@@ -4,6 +4,7 @@
 	import 'uplot/dist/uPlot.min.css';
 	import { computeTrend } from '../core/trend';
 	import { m } from '#lib/paraglide/messages.js';
+	import { fmtDate, intlLocale } from '../format';
 
 	export interface ChartSeries {
 		name: string;
@@ -71,17 +72,32 @@
 		}
 
 		const data = uPlot.join([...tables, ...extra]);
+		// uPlot's own date labels are US-style; use the app locale (year only on long ranges).
+		const xs = data[0];
+		const longRange = xs.length > 1 && xs[xs.length - 1] - xs[0] > 300 * 86_400;
+		const tick = new Intl.DateTimeFormat(
+			intlLocale(),
+			longRange ? { month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }
+		);
 		const opts: uPlot.Options = {
 			width: el.clientWidth,
 			height: 260,
 			legend: { show: lines.length > 1 },
 			scales: { x: { time: true } },
 			axes: [
-				{ stroke: fg, grid: { stroke: grid }, ticks: { stroke: grid } },
+				{
+					stroke: fg,
+					grid: { stroke: grid },
+					ticks: { stroke: grid },
+					values: (_u, splits) => splits.map((t) => tick.format(new Date(t * 1000)))
+				},
 				{ stroke: fg, grid: { stroke: grid }, ticks: { stroke: grid } }
 			],
 			series: [
-				{},
+				{
+					label: m.chart_date(),
+					value: (_u, t) => (t == null ? '' : fmtDate(new Date(t * 1000)))
+				},
 				...lines.map((l) => ({
 					label: l.name,
 					stroke: l.color,

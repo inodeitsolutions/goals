@@ -9,6 +9,7 @@ import {
 	listEntries,
 	listGoalMetrics,
 	getMetric,
+	latestEntry,
 	type GoalMetric,
 	type Metric
 } from '../repos/metrics';
@@ -94,7 +95,10 @@ async function summarizeMetric(
 		target: Number(gm.targetValue),
 		direction: gm.direction
 	};
-	const latest = all.at(-1) ?? null;
+	// The chart only covers CHART_DAYS, but "current" is the latest entry however old it is.
+	const older = all.length ? undefined : await latestEntry(ctx, metric.id);
+	const latest =
+		all.at(-1) ?? (older ? { at: older.measuredAt, value: Number(older.value) } : null);
 	const current = latest?.value ?? null;
 	const reached = current !== null && isTargetReached(spec, current);
 	const trend = computeTrend(all, spec.target, spec.direction, now);

@@ -1,9 +1,10 @@
 import { buildAlerts } from '../../lib/core/alerts';
 import { dateIn, previousWeekStart } from '../../lib/core/calendar';
-import { listGoals } from '../../lib/server/repos/goals';
+import { z } from 'zod';
+import { listGoals, moveGoal } from '../../lib/server/repos/goals';
 import { getReview } from '../../lib/server/repos/reviews';
 import { summarizeGoal } from '../../lib/server/services/goal-summary';
-import type { PageServerLoad } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const ctx = { userId: locals.user!.id };
@@ -27,4 +28,12 @@ export const load: PageServerLoad = async ({ locals }) => {
 			completedTasks: []
 		}))
 	};
+};
+
+export const actions: Actions = {
+	move: async ({ request, locals }) => {
+		const f = await request.formData();
+		const dir = z.enum(['up', 'down']).parse(f.get('dir'));
+		await moveGoal({ userId: locals.user!.id }, String(f.get('id') ?? ''), dir);
+	}
 };

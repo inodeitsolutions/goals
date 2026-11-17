@@ -8,7 +8,8 @@ import {
 	getGoal,
 	listNotes,
 	setGoalStatus,
-	setPhaseCompleted
+	setPhaseCompleted,
+	updatePhase
 } from '../../../../lib/server/repos/goals';
 import { getModule } from '../../../../lib/server/integrations/registry';
 import { getIntegration, listIntegrations } from '../../../../lib/server/repos/integrations';
@@ -140,6 +141,19 @@ export const actions: Actions = {
 			.safeParse(Object.fromEntries(await request.formData()));
 		if (!parsed.success) return fail(400, { phaseInvalid: true });
 		await addPhase({ userId: locals.user!.id }, params.id, parsed.data);
+	},
+	phaseUpdate: async ({ request, locals }) => {
+		const parsed = z
+			.object({
+				id: z.string().min(1),
+				title: z.string().trim().min(1).max(255),
+				startDate: day,
+				dueDate: z.iso.date()
+			})
+			.safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { phaseInvalid: true });
+		const { id, ...patch } = parsed.data;
+		await updatePhase({ userId: locals.user!.id }, id, patch);
 	},
 	phaseToggle: async ({ request, locals }) => {
 		const f = await request.formData();

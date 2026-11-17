@@ -62,6 +62,10 @@ Scheduler (60 s tick, started from `hooks.server.ts` `init`, `SYNC_ENABLED`) -> 
 
 Shared look lives in `src/routes/layout.css` (`.card`, `.card-link`, `.btn*`, `.seg`/`.seg-item`/`.seg-on` segmented control, `.progress`, `.check`, `.badge-*`, `.page-title`, `.section-title`, `.link-quiet`, `.error-text`); accent is blue, status colours are emerald/amber/red. Icons are inline paths in `components/Icon.svelte` (no icon package). Destructive forms confirm with `m.confirm_delete()`.
 
+## Goals UI
+
+Goals and phases are editable after creation (`/goals/[id]/edit`, shared `components/GoalFields.svelte` + `server/goal-form.ts`; the type is fixed). `goals.area` is a free-text life area: the dashboard groups by it (ungrouped last) and "Reorder" swaps a goal with its neighbour in the same area (`moveGoal`, renumbers `sort_order`). A metric's "current" value is its latest entry even when older than the 180-day chart window.
+
 ## Task board
 
 `/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. No drag/reschedule. All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Cards have a complete button when the source supports it.

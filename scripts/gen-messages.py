@@ -261,6 +261,17 @@ M = {
  'delete_account_button': ('Obriši nalog', 'Delete account'),
  'delete_account_confirm': ('Sigurno obrisati nalog i sve podatke?', 'Really delete your account and all data?'),
  'group_bp': ('Krvni pritisak', 'Blood pressure'),
+ 'edit': ('Izmeni', 'Edit'),
+ 'goal_edit': ('Izmena cilja', 'Edit goal'),
+ 'goal_area': ('Oblast života', 'Life area'),
+ 'goal_area_placeholder': ('npr. Zdravlje, Posao, Porodica', 'e.g. Health, Work, Family'),
+ 'area_other': ('Ostalo', 'Other'),
+ 'form_invalid': ('Proveri unos i pokušaj ponovo.', 'Check the input and try again.'),
+ 'reorder': ('Redosled', 'Reorder'),
+ 'reorder_done': ('Gotovo', 'Done'),
+ 'move_up': ('Pomeri gore', 'Move up'),
+ 'move_down': ('Pomeri dole', 'Move down'),
+ 'chart_date': ('Datum', 'Date'),
 }
 CAT = {
  'body.weight': ('Težina', 'Weight'), 'body.fat_pct': ('Telesna mast', 'Body fat'),

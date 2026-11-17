@@ -49,6 +49,7 @@ export const goals = mysqlTable(
 		title: varchar('title', { length: 255 }).notNull(),
 		description: text('description'),
 		why: text('why'),
+		area: varchar('area', { length: 64 }), // free-text life area used to group the dashboard
 		startDate: date('start_date', { mode: 'string' }),
 		targetDate: date('target_date', { mode: 'string' }),
 		inactivityDays: int('inactivity_days').notNull().default(7),

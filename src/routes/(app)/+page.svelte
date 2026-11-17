@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
 	import Icon from '../../lib/components/Icon.svelte';
 	import GoalCard from '../../lib/components/GoalCard.svelte';
@@ -24,6 +25,16 @@
 				return m.alert_inactive({ days: a.days ?? 0 });
 		}
 	}
+	// Goals grouped by life area in dashboard order; ungrouped goals come last under "Other".
+	const groups = $derived.by(() => {
+		const byArea = new Map<string | null, typeof data.cards>();
+		for (const c of data.cards) byArea.set(c.goal.area, [...(byArea.get(c.goal.area) ?? []), c]);
+		const named = [...byArea].filter(([a]) => a !== null);
+		const rest = byArea.get(null);
+		return [...named, ...(rest ? [[null, rest] as const] : [])];
+	});
+	const grouped = $derived(groups.length > 1 || groups[0]?.[0] != null);
+	let reorder = $state(false);
 	const dot = { high: 'bg-red-500', medium: 'bg-amber-500', low: 'bg-neutral-400' } as const;
 </script>
 
@@ -71,7 +82,44 @@
 		<a class="btn" href="/goals/new"><Icon name="plus" class="size-4" />{m.goal_new()}</a>
 	</div>
 {:else}
-	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-		{#each data.cards as s (s.goal.id)}<GoalCard {s} />{/each}
-	</div>
+	{#if data.cards.length > 1}
+		<div class="mb-3 flex justify-end">
+			<button type="button" class="link-quiet" onclick={() => (reorder = !reorder)}>
+				{reorder ? m.reorder_done() : m.reorder()}
+			</button>
+		</div>
+	{/if}
+	{#each groups as [area, cards] (area)}
+		<section class="mb-6">
+			{#if grouped}<h2 class="section-title mb-2">{area ?? m.area_other()}</h2>{/if}
+			<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+				{#each cards as s, i (s.goal.id)}
+					<div class="flex flex-col gap-1">
+						<GoalCard {s} />
+						{#if reorder}
+							<form method="POST" action="?/move" use:enhance class="flex justify-center gap-2">
+								<input type="hidden" name="id" value={s.goal.id} />
+								<button
+									class="btn-ghost px-2 py-1"
+									name="dir"
+									value="up"
+									disabled={i === 0}
+									aria-label={m.move_up()}
+									title={m.move_up()}><Icon name="left" class="size-4 rotate-90" /></button
+								>
+								<button
+									class="btn-ghost px-2 py-1"
+									name="dir"
+									value="down"
+									disabled={i === cards.length - 1}
+									aria-label={m.move_down()}
+									title={m.move_down()}><Icon name="right" class="size-4 rotate-90" /></button
+								>
+							</form>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		</section>
+	{/each}
 {/if}

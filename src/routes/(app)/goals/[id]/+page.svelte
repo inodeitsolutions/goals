@@ -108,7 +108,7 @@
 		<div class="mb-1 flex flex-wrap items-center gap-2">
 			<span
 				class="text-xs font-medium tracking-wide text-neutral-500 uppercase dark:text-neutral-400"
-				>{typeLabel}</span
+				>{typeLabel}{g.area ? ` · ${g.area}` : ''}</span
 			>
 			{#if g.status === 'active'}<span class="badge {statusBadge}">{statusLabel}</span>{/if}
 		</div>
@@ -124,7 +124,8 @@
 			</div>
 		{/if}
 	</div>
-	<form method="POST" action="?/status" use:enhance class="flex gap-2">
+	<form method="POST" action="?/status" use:enhance class="flex flex-wrap gap-2">
+		<a class="btn-ghost" href={`/goals/${g.id}/edit`}>{m.edit()}</a>
 		{#if g.status === 'active'}
 			<button class="btn-ghost" name="status" value="completed">{m.goal_complete()}</button>
 			<button class="btn-ghost" name="status" value="abandoned">{m.goal_abandon()}</button>
@@ -185,6 +186,7 @@
 			</div>
 		{/each}
 
+		{#if form && 'linkInvalid' in form}<p class="error-text">{m.form_invalid()}</p>{/if}
 		{#if data.linkable.length}
 			<form method="POST" action="?/link" use:enhance class="card grid gap-3 sm:grid-cols-6">
 				<div class="sm:col-span-2">
@@ -250,8 +252,46 @@
 						<button class="link-quiet">{m.delete()}</button>
 					</form>
 				</div>
+				<details class="w-full">
+					<summary class="link-quiet cursor-pointer">{m.edit()}</summary>
+					<form
+						method="POST"
+						action="?/phaseUpdate"
+						use:enhance
+						class="mt-2 grid gap-3 sm:grid-cols-4"
+					>
+						<input type="hidden" name="id" value={p.id} />
+						<div class="sm:col-span-2">
+							<label class="label" for="pt-{p.id}">{m.phase_title()}</label>
+							<input class="input" id="pt-{p.id}" name="title" required value={p.title} />
+						</div>
+						<div>
+							<label class="label" for="ps-{p.id}">{m.phase_start()}</label>
+							<input
+								class="input"
+								id="ps-{p.id}"
+								name="startDate"
+								type="date"
+								value={p.startDate ?? ''}
+							/>
+						</div>
+						<div>
+							<label class="label" for="pd-{p.id}">{m.phase_due()}</label>
+							<input
+								class="input"
+								id="pd-{p.id}"
+								name="dueDate"
+								type="date"
+								required
+								value={p.dueDate}
+							/>
+						</div>
+						<div class="sm:col-span-4"><button class="btn">{m.save()}</button></div>
+					</form>
+				</details>
 			</div>
 		{/each}
+		{#if form && 'phaseInvalid' in form}<p class="error-text">{m.form_invalid()}</p>{/if}
 		<form method="POST" action="?/phase" use:enhance class="card grid gap-3 sm:grid-cols-4">
 			<div class="sm:col-span-2">
 				<label class="label" for="ptitle">{m.phase_title()}</label>
@@ -413,6 +453,7 @@
 			<a class="underline" href="/integrations">{m.nav_integrations()}</a>
 		</p>
 	{:else}
+		{#if form && 'ruleInvalid' in form}<p class="error-text">{m.form_invalid()}</p>{/if}
 		<form method="POST" action="?/ruleAdd" use:enhance class="card grid gap-3 sm:grid-cols-4">
 			<div>
 				<label class="label" for="rIntegration">{m.rule_integration()}</label>

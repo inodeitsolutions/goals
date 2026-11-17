@@ -15,6 +15,13 @@
 			"when": 1793652866128,
 			"tag": "0001_review_items_unique",
 			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "5",
+			"when": 1794914249619,
+			"tag": "0002_goal_area",
+			"breakpoints": true
 		}
 	]
 }

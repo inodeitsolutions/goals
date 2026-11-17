@@ -1,6 +1,6 @@
 import { getLocale } from '#lib/paraglide/runtime.js';
 
-const intlLocale = () => (getLocale() === 'sr-latn' ? 'sr-Latn' : 'en');
+export const intlLocale = () => (getLocale() === 'sr-latn' ? 'sr-Latn' : 'en');
 
 export function fmtNumber(value: number, decimals = 1): string {
 	return new Intl.NumberFormat(intlLocale(), {
