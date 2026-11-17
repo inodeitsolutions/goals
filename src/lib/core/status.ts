@@ -33,7 +33,8 @@ export function isMetricBehind(args: {
 }): boolean {
 	const { now, targetDate, reached, trend } = args;
 	if (reached || !targetDate) return false;
-	if (now.getTime() > targetDate.getTime()) return true;
+	// The deadline is a date (UTC midnight); the goal is only late once that day is over.
+	if (now.getTime() > targetDate.getTime() + DAY_MS - 1) return true;
 	if (!trend) return false;
 	if (!trend.towardTarget) return true;
 	return trend.eta !== null && trend.eta.getTime() > targetDate.getTime();

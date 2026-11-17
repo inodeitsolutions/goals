@@ -1,6 +1,6 @@
 import { addDays } from '../../core/calendar';
 import type { CardStatus, GoalType } from '../../core/types';
-import { listGoals, listNotes, type Note } from '../repos/goals';
+import { listGoals, listNotes, type Goal, type Note } from '../repos/goals';
 import { addEntry } from '../repos/metrics';
 import { getOrCreateReview, saveReviewItem } from '../repos/reviews';
 import { NotFoundError, type UserContext } from '../repos/scope';
@@ -115,19 +115,23 @@ export interface ReviewContext {
 	now?: Date;
 }
 
+async function digestGoal(
+	ctx: UserContext,
+	rc: ReviewContext,
+	goal: Goal,
+	now: Date
+): Promise<GoalDigest> {
+	const [summary, notes] = await Promise.all([
+		summarizeGoal(ctx, goal, { now, timezone: rc.timezone, weekStart: rc.userWeekStart }),
+		listNotes(ctx, goal.id)
+	]);
+	return digestOf(summary, notes, weekBounds(rc.weekStart, rc.timezone), rc.today);
+}
+
 export async function buildDigests(ctx: UserContext, rc: ReviewContext): Promise<GoalDigest[]> {
 	const now = rc.now ?? new Date();
-	const bounds = weekBounds(rc.weekStart, rc.timezone);
 	const goals = await listGoals(ctx);
-	return Promise.all(
-		goals.map(async (g) => {
-			const [summary, notes] = await Promise.all([
-				summarizeGoal(ctx, g, { now, timezone: rc.timezone, weekStart: rc.userWeekStart }),
-				listNotes(ctx, g.id)
-			]);
-			return digestOf(summary, notes, bounds, rc.today);
-		})
-	);
+	return Promise.all(goals.map((g) => digestGoal(ctx, rc, g, now)));
 }
 
 /**
@@ -141,8 +145,10 @@ export async function saveReviewStep(
 ): Promise<void> {
 	const now = rc.now ?? new Date();
 	const bounds = weekBounds(rc.weekStart, rc.timezone);
-	const before = (await buildDigests(ctx, rc)).find((d) => d.goalId === input.goalId);
-	if (!before) throw new NotFoundError('goal');
+	// Only this goal is summarized (twice: before and after the new entries), not every goal.
+	const goal = (await listGoals(ctx)).find((g) => g.id === input.goalId);
+	if (!goal) throw new NotFoundError('goal');
+	const before = await digestGoal(ctx, rc, goal, now);
 
 	// Only metrics that belong to this goal can be filled in from its step.
 	const allowed = new Set(before.metrics.map((m) => m.metricId));
@@ -152,7 +158,7 @@ export async function saveReviewStep(
 		await addEntry(ctx, { metricId, value, measuredAt: at, note: 'weekly review' });
 	}
 
-	const digest = (await buildDigests(ctx, rc)).find((d) => d.goalId === input.goalId)!;
+	const digest = await digestGoal(ctx, rc, goal, now);
 	const review = await getOrCreateReview(ctx, rc.weekStart);
 	await saveReviewItem(ctx, review.id, input.goalId, {
 		snapshot: digest as unknown as Record<string, unknown>,

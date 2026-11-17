@@ -16,7 +16,14 @@ export function startScheduler(): void {
 		if (running) return;
 		running = true;
 		try {
-			for (const due of await findDue()) await syncIntegration({ userId: due.userId }, due.id);
+			for (const due of await findDue()) {
+				// One broken integration must not keep the others in this tick from syncing.
+				try {
+					await syncIntegration({ userId: due.userId }, due.id);
+				} catch (e) {
+					console.error('sync failed:', e instanceof Error ? e.message : 'error');
+				}
+			}
 			if (Date.now() - lastPurge > 6 * 3600_000) {
 				lastPurge = Date.now();
 				await purgeExpiredSessions();

@@ -1,5 +1,5 @@
 import { ProviderAuthError, ProviderRateLimitError } from '../integrations/sdk';
-import { recordSyncRun, setSyncState } from '../repos/integrations';
+import { getIntegration, recordSyncRun, setSyncState } from '../repos/integrations';
 import type { UserContext } from '../repos/scope';
 import {
 	deleteContainers,
@@ -30,52 +30,50 @@ export async function syncIntegration(
 	const startedAt = new Date();
 	try {
 		const opened = await openProvider(ctx, integrationId);
-		if (!opened) return 'unsupported';
-		const { integration, provider } = opened;
-		if (!provider.tasks) return 'unsupported';
-
-		try {
-			const result = await provider.tasks.syncTasks(integration.syncCursor);
-			const written = await upsertTasks(ctx, integration.id, result.upserts);
-			const removed = await softDeleteTasks(ctx, integration.id, result.deletedExternalIds);
-			const swept = result.fullSnapshot
-				? await softDeleteOpenTasksNotIn(
-						ctx,
-						integration.id,
-						new Set(result.upserts.map((t) => t.externalId))
-					)
-				: 0;
-			await upsertContainers(ctx, integration.id, result.containers);
-			await deleteContainers(ctx, integration.id, result.deletedContainers);
-			const links = await rebuildLinks(ctx, integration.id);
-
-			const every = integration.syncIntervalMin * MIN;
-			await setSyncState(ctx, integration.id, {
-				syncCursor: result.nextCursor,
-				nextSyncAt: every > 0 ? new Date(Date.now() + every) : null
-			});
-			await recordSyncRun(ctx, integration.id, {
-				startedAt,
-				ok: true,
-				stats: { ...written, removed: removed + swept, links }
-			});
-			return 'ok';
-		} catch (e) {
-			await handleFailure(ctx, integration.id, integration.failureCount, startedAt, e);
-			return 'error';
+		if (!opened?.provider.tasks) {
+			// Nothing to sync (module gone or no task capability): stop the scheduler picking it up.
+			await setSyncState(ctx, integrationId, { nextSyncAt: null });
+			return 'unsupported';
 		}
+		const { integration } = opened;
+
+		const result = await opened.provider.tasks.syncTasks(integration.syncCursor);
+		const written = await upsertTasks(ctx, integration.id, result.upserts);
+		const removed = await softDeleteTasks(ctx, integration.id, result.deletedExternalIds);
+		const swept = result.fullSnapshot
+			? await softDeleteOpenTasksNotIn(
+					ctx,
+					integration.id,
+					new Set(result.upserts.map((t) => t.externalId))
+				)
+			: 0;
+		await upsertContainers(ctx, integration.id, result.containers);
+		await deleteContainers(ctx, integration.id, result.deletedContainers);
+		const links = await rebuildLinks(ctx, integration.id);
+
+		const every = integration.syncIntervalMin * MIN;
+		await setSyncState(ctx, integration.id, {
+			syncCursor: result.nextCursor,
+			nextSyncAt: every > 0 ? new Date(Date.now() + every) : null
+		});
+		await recordSyncRun(ctx, integration.id, {
+			startedAt,
+			ok: true,
+			stats: { ...written, removed: removed + swept, links }
+		});
+		return 'ok';
+	} catch (e) {
+		// Opening the provider can fail too (undecryptable credentials); without rescheduling here
+		// the scheduler would retry it on every tick.
+		await handleFailure(ctx, integrationId, startedAt, e);
+		return 'error';
 	} finally {
 		await releaseLease(ctx.userId, integrationId);
 	}
 }
 
-async function handleFailure(
-	ctx: UserContext,
-	id: string,
-	failuresSoFar: number,
-	startedAt: Date,
-	e: unknown
-) {
+async function handleFailure(ctx: UserContext, id: string, startedAt: Date, e: unknown) {
+	const failuresSoFar = (await getIntegration(ctx, id))?.failureCount ?? 0;
 	let nextSyncAt: Date | null;
 	let message: string;
 	if (e instanceof ProviderAuthError) {
