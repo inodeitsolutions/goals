@@ -91,7 +91,7 @@ export const actions: Actions = {
 			label: parsed.data.label,
 			authType: mod.manifest.auth.type,
 			credentialsEnc: encryptJson({ token }),
-			syncIntervalMin: 15
+			syncIntervalMin: mod.manifest.syncIntervalMin ?? 15
 		});
 		// First import can take a while; don't hold the request. The scheduler retries if this dies.
 		void syncIntegration(ctx, id).catch(() => undefined);

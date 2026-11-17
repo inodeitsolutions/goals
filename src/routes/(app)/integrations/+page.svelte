@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
+	import * as messages from '#lib/paraglide/messages.js';
 	import { fmtDateTime } from '../../../lib/format';
 	import type { PageProps } from './$types';
 
@@ -16,10 +17,18 @@
 	const errorLine = (e: string) =>
 		e === 'auth' ? m.integration_err_auth() : e === 'rate_limited' ? m.integration_err_rate() : e;
 
-	let selected = $state('');
+	// Start on the first provider so the select is never blank.
+	// svelte-ignore state_referenced_locally
+	let selected = $state(data.available[0]?.id ?? '');
 	const selectedManifest = $derived(
 		data.available.find((p) => p.id === selected) ?? data.available[0]
 	);
+
+	// Where to find the token, per provider (`integration_token_help_<id>`), else a generic line.
+	const lookup = messages as unknown as Record<string, (() => string) | undefined>;
+	const tokenHelp = (id: string | undefined) =>
+		lookup[`integration_token_help_${(id ?? '').replaceAll('-', '_')}`]?.() ??
+		m.integration_token_help();
 
 	function warningText(w: string): string {
 		const [code, arg] = w.split(':');
@@ -169,7 +178,7 @@
 			<div class="sm:col-span-3">
 				<label class="label" for="token">{m.integration_token()}</label>
 				<input class="input" id="token" name="token" type="password" autocomplete="off" required />
-				<p class="muted mt-1">{m.integration_token_help()}</p>
+				<p class="muted mt-1">{tokenHelp(selectedManifest?.id)}</p>
 			</div>
 		{/if}
 		{#if form && 'tokenInvalid' in form && !('tokenFor' in form)}

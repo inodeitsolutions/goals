@@ -8,6 +8,9 @@ import {
 	upsertContainers,
 	upsertTasks
 } from '../repos/tasks';
+import * as messages from '#lib/paraglide/messages.js';
+import { catalogLabel } from '../../metric-labels';
+import { importEntries } from '../repos/metrics';
 import { rebuildLinks } from '../services/links';
 import { openProvider } from '../services/provider';
 import { backoffMs } from './backoff';
@@ -16,10 +19,20 @@ import { acquireLease, releaseLease } from './lease';
 export type SyncOutcome = 'ok' | 'busy' | 'error' | 'unsupported';
 
 const MIN = 60_000;
+const DAY = 86_400_000;
+/** First pull of a metric source backfills a year; later ones re-read a few days for late syncs. */
+const BACKFILL_DAYS = 365;
+const OVERLAP_DAYS = 3;
+
+export const metricsFrom = (lastSyncAt: Date | null, now: Date): Date =>
+	new Date(
+		lastSyncAt ? lastSyncAt.getTime() - OVERLAP_DAYS * DAY : now.getTime() - BACKFILL_DAYS * DAY
+	);
 
 /**
  * Syncs one integration: lease -> provider.syncTasks(cursor) -> upsert tasks/containers via
- * external_refs -> soft-delete -> rebuild goal links -> log. Shared by the scheduler and the
+ * external_refs -> soft-delete -> rebuild goal links, and/or pull metric entries since the last
+ * sync (idempotent import) -> log. Shared by the scheduler and the
  * manual "sync now" button. Failures schedule the next attempt (backoff / rate limit / auth).
  */
 export async function syncIntegration(
@@ -30,37 +43,51 @@ export async function syncIntegration(
 	const startedAt = new Date();
 	try {
 		const opened = await openProvider(ctx, integrationId);
-		if (!opened?.provider.tasks) {
-			// Nothing to sync (module gone or no task capability): stop the scheduler picking it up.
+		const tasks = opened?.provider.tasks;
+		const pull = opened?.provider.metrics?.fetchEntries;
+		if (!opened || (!tasks && !pull)) {
+			// Nothing to sync (module gone or nothing pullable): stop the scheduler picking it up.
 			await setSyncState(ctx, integrationId, { nextSyncAt: null });
 			return 'unsupported';
 		}
 		const { integration } = opened;
+		let cursor = integration.syncCursor;
+		let stats: Record<string, number> = {};
 
-		const result = await opened.provider.tasks.syncTasks(integration.syncCursor);
-		const written = await upsertTasks(ctx, integration.id, result.upserts);
-		const removed = await softDeleteTasks(ctx, integration.id, result.deletedExternalIds);
-		const swept = result.fullSnapshot
-			? await softDeleteOpenTasksNotIn(
-					ctx,
-					integration.id,
-					new Set(result.upserts.map((t) => t.externalId))
-				)
-			: 0;
-		await upsertContainers(ctx, integration.id, result.containers);
-		await deleteContainers(ctx, integration.id, result.deletedContainers);
-		const links = await rebuildLinks(ctx, integration.id);
+		if (tasks) {
+			const result = await tasks.syncTasks(cursor);
+			const written = await upsertTasks(ctx, integration.id, result.upserts);
+			const removed = await softDeleteTasks(ctx, integration.id, result.deletedExternalIds);
+			const swept = result.fullSnapshot
+				? await softDeleteOpenTasksNotIn(
+						ctx,
+						integration.id,
+						new Set(result.upserts.map((t) => t.externalId))
+					)
+				: 0;
+			await upsertContainers(ctx, integration.id, result.containers);
+			await deleteContainers(ctx, integration.id, result.deletedContainers);
+			const links = await rebuildLinks(ctx, integration.id);
+			cursor = result.nextCursor;
+			stats = { ...written, removed: removed + swept, links };
+		}
+
+		if (pull) {
+			const to = new Date();
+			const entries = await pull({ from: metricsFrom(integration.lastSyncAt, to), to });
+			const imported = await importEntries(ctx, integration.id, entries, (key) => ({
+				metric: catalogLabel(key),
+				group: messages.group_bp()
+			}));
+			stats = { ...stats, ...imported };
+		}
 
 		const every = integration.syncIntervalMin * MIN;
 		await setSyncState(ctx, integration.id, {
-			syncCursor: result.nextCursor,
+			syncCursor: cursor,
 			nextSyncAt: every > 0 ? new Date(Date.now() + every) : null
 		});
-		await recordSyncRun(ctx, integration.id, {
-			startedAt,
-			ok: true,
-			stats: { ...written, removed: removed + swept, links }
-		});
+		await recordSyncRun(ctx, integration.id, { startedAt, ok: true, stats });
 		return 'ok';
 	} catch (e) {
 		// Opening the provider can fail too (undecryptable credentials); without rescheduling here

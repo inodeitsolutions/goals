@@ -72,7 +72,9 @@ Goals and phases are editable after creation (`/goals/[id]/edit`, shared `compon
 
 ## Garmin data
 
-No official API for individuals, so data comes from Garmin Connect CSV exports via the `garmin-csv` integration (`integrations/garmin-csv/parse.ts`; format is detected from the header). Supported: weight/body composition, blood pressure (weekly min-max ranges, midpoint imported, range kept in the entry note), resting HR (weekly), VO2 max and Endurance Score (monthly). Imports are idempotent (unique metric+instant+integration). Real exports are git-ignored (`*-garmin.csv`); tests use synthetic files in the same layout. New report types need a new parser branch.
+Two sources. The `garmin` integration uses the Garmin Connect Personal API (opened to individuals Oct 2026; read-only, pull only, key from Garmin Connect web -> Personal API, exchanged per sync for a bearer JWT at `/personalapitoken-service/...`; `GARMIN_BASE_URL` overrides for tests). It pulls weight/body composition (`weight-service/weight/range`, grams or kg detected), daily resting HR (`usersummary-service/v2/dailysummaries`, stored at local noon like the CSV) and VO2 max from activities (`activitylist-service`, `requiredField=vO2MaxValue`), in 31-day windows. The API has no blood pressure or Endurance Score, so those stay CSV. The sync runner pulls `metrics.fetchEntries` for any provider that has it: a year on the first sync, then from `lastSyncAt` minus 3 days, via the idempotent `importEntries`; `manifest.syncIntervalMin` sets the schedule (Garmin: 120). Entries are per integration, so the same weigh-in imported from CSV and from the API shows twice.
+
+CSV exports go through the `garmin-csv` integration (`integrations/garmin-csv/parse.ts`; format is detected from the header). Supported: weight/body composition, blood pressure (weekly min-max ranges, midpoint imported, range kept in the entry note), resting HR (weekly), VO2 max and Endurance Score (monthly). Imports are idempotent (unique metric+instant+integration). Real exports are git-ignored (`*-garmin.csv`); tests use synthetic files in the same layout. New report types need a new parser branch.
 
 ## Status
 

@@ -124,6 +124,8 @@ export interface IntegrationManifest {
 	// Heterogeneous param types per rule, so the list is erased to `any` at this boundary.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	ruleTypes: RuleTypeDef<any>[];
+	/** Minutes between scheduled syncs for token accounts (default 15). */
+	syncIntervalMin?: number;
 	/** True when the provider can parse uploaded files (shows "Upload" in the UI). */
 	supportsUpload?: boolean;
 }

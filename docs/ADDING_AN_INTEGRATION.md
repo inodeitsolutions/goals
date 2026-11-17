@@ -43,7 +43,7 @@ A `RuleTypeDef` says how a goal or phase links to your data (Todoist: project, l
 
 ## 5. Register
 
-Add the module in `registry.ts` (`allModules()`). That is the only core file you touch. Token providers (`auth: api_token`) are stored encrypted and synced every 15 minutes by the in-process scheduler; file providers declare `supportsUpload`.
+Add the module in `registry.ts` (`allModules()`). That is the only core file you touch. Token providers (`auth: api_token`) are stored encrypted and synced by the in-process scheduler every `manifest.syncIntervalMin` minutes (default 15). A sync runs `tasks.syncTasks` and/or `metrics.fetchEntries` (a year back on the first sync, then from the last successful sync minus 3 days); file providers declare `supportsUpload`.
 
 ## 6. Test
 
