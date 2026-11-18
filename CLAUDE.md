@@ -66,6 +66,10 @@ Shared look lives in `src/routes/layout.css` (`.card`, `.card-link`, `.btn*`, `.
 
 Goals and phases are editable after creation (`/goals/[id]/edit`, shared `components/GoalFields.svelte` + `server/goal-form.ts`; the type is fixed). `goals.area` is a free-text life area: the dashboard groups by it (ungrouped last) and "Reorder" swaps a goal with its neighbour in the same area (`moveGoal`, renumbers `sort_order`). A metric's "current" value is its latest entry even when older than the 180-day chart window.
 
+## Task estimates and capacity
+
+`tasks.duration_min` is the provider's effort estimate (Todoist `duration` in minutes; day durations span days and are skipped). `estimateTask` writes it back (`setTaskDuration`, `taskFeatures.estimate`; Todoist POSTs `duration` + `duration_unit`, null clears) and mirrors it; `components/EstimateMenu.svelte` (15 min .. 4 h, custom minutes, none) sits on board cards, the goal list and Today, forms post `id` + `minutes` (`parseEstimate`). Capacity is per user in Settings as hours per weekday and per Saturday/Sunday (`users.capacity_weekday_min` / `capacity_weekend_min`, null = no limit). `core/capacity.ts` sums open tasks per day (unestimated ones are counted, shown as "+?"); the board shows load / capacity per day from today on and for the rest of the week, Today for today; over capacity is red. Overdue work is summed in its own column and not added to today.
+
 ## Habits
 
 Goal type `habit` ("3x a week"): `goals.weekly_target` (1-7) and one `habit_checkins` row per done day (date in the user's zone, unique per goal+day; `repos/habits.ts`, `setCheckin` only accepts the owner's habit goals). Check-ins are manual (goal page `HabitLog`: last and this week clickable, plus an 8-week chart; Today: a "done today" toggle); days in the future or older than 14 days are refused (`parseHabitCheck`). `core/habits.ts`: per-week counts, streak = consecutive weeks meeting the quota (the current week counts once met, never breaks it), behind = the quota can no longer be reached this week (-> `habit_behind` alert). Progress = this week's done/target. The weekly review shows the reviewed week's count.

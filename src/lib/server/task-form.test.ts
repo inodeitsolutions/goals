@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseHabitCheck, parseReschedule } from './task-form';
+import { parseEstimate, parseHabitCheck, parseReschedule } from './task-form';
 
 const form = (o: Record<string, string>) => {
 	const f = new FormData();
@@ -48,5 +48,24 @@ describe('parseHabitCheck', () => {
 		expect(parseHabitCheck(form({ goalId: 'g', day: '2026-11-02', done: '1' }), today)).toBeNull();
 		expect(parseHabitCheck(form({ goalId: 'g', day: 'today', done: '1' }), today)).toBeNull();
 		expect(parseHabitCheck(form({ day: today, done: '1' }), today)).toBeNull();
+	});
+});
+
+describe('parseEstimate', () => {
+	it('reads a quick value, a custom value and a clear', () => {
+		expect(parseEstimate(form({ id: 't', minutes: '30' }))).toEqual({ id: 't', minutes: 30 });
+		expect(parseEstimate(form({ id: 't', minutes: '__pick', custom: '75' }))).toEqual({
+			id: 't',
+			minutes: 75
+		});
+		expect(parseEstimate(form({ id: 't', minutes: '' }))).toEqual({ id: 't', minutes: null });
+	});
+
+	it('rejects malformed and out-of-range values', () => {
+		expect(parseEstimate(form({ minutes: '30' }))).toBeNull();
+		expect(parseEstimate(form({ id: 't', minutes: '0' }))).toBeNull();
+		expect(parseEstimate(form({ id: 't', minutes: '1.5' }))).toBeNull();
+		expect(parseEstimate(form({ id: 't', minutes: '1441' }))).toBeNull();
+		expect(parseEstimate(form({ id: 't', minutes: '__pick', custom: '' }))).toBeNull();
 	});
 });

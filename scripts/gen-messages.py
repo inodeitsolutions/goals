@@ -304,6 +304,16 @@ M = {
  'today_habits': ('Navike', 'Habits'),
  'alert_habit_behind': ('nedeljna kvota više nije dostižna ({progress})', "this week's quota is out of reach ({progress})"),
  'review_habit': ('Navika: {done}/{target} te nedelje', 'Habit: {done}/{target} that week'),
+ 'task_estimate': ('Procena trajanja', 'Time estimate'),
+ 'estimate_none': ('Bez', 'None'),
+ 'estimate_minutes': ('Minuta', 'Minutes'),
+ 'estimate_apply': ('Postavi', 'Set'),
+ 'capacity_unestimated': ('{n} bez procene trajanja', '{n} without a time estimate'),
+ 'capacity_week': ('Do kraja nedelje', 'Rest of the week'),
+ 'capacity_title': ('Vreme za taskove (sati dnevno)', 'Time for tasks (hours per day)'),
+ 'capacity_weekday': ('Radni dan', 'Weekday'),
+ 'capacity_weekend': ('Subota i nedelja', 'Saturday and Sunday'),
+ 'capacity_hint': ('Tabla poredi zbir procena sa ovim; prazno znači bez ograničenja.', 'The board compares the sum of estimates with this; empty means no limit.'),
 }
 CAT = {
  'body.weight': ('Težina', 'Weight'), 'body.fat_pct': ('Telesna mast', 'Body fat'),

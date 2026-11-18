@@ -67,6 +67,8 @@ export interface TaskProvider {
 	completeTask?(externalId: string): Promise<void>;
 	/** Sets (or clears, with null) the due day; keeps a time of day the task already has. */
 	rescheduleTask?(externalId: string, dueDate: string | null): Promise<void>;
+	/** Sets (or clears, with null) the effort estimate in minutes. */
+	setTaskDuration?(externalId: string, minutes: number | null): Promise<void>;
 }
 
 export interface MetricEntryInput {
@@ -129,7 +131,7 @@ export interface IntegrationManifest {
 	capabilities: Capability[];
 	auth: { type: AuthType };
 	configSchema: z.ZodType<Record<string, unknown>>;
-	taskFeatures?: { create: boolean; complete: boolean; reschedule?: boolean };
+	taskFeatures?: { create: boolean; complete: boolean; reschedule?: boolean; estimate?: boolean };
 	// Heterogeneous param types per rule, so the list is erased to `any` at this boundary.
 	// eslint-disable-next-line @typescript-eslint/no-explicit-any
 	ruleTypes: RuleTypeDef<any>[];
@@ -166,7 +168,7 @@ export interface PublicManifest {
 	version: string;
 	capabilities: Capability[];
 	authType: AuthType;
-	taskFeatures: { create: boolean; complete: boolean; reschedule?: boolean };
+	taskFeatures: { create: boolean; complete: boolean; reschedule?: boolean; estimate?: boolean };
 	ruleTypes: { id: string; input: RuleInput }[];
 	canUpload: boolean;
 }

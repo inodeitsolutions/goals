@@ -5,6 +5,7 @@
 
 	let { data, form }: PageProps = $props();
 	let theme = $state('auto');
+	const hoursOf = (min: number | null) => (min === null ? '' : String(min / 60));
 
 	$effect(() => {
 		try {
@@ -58,6 +59,38 @@
 			<option value="0">{m.sunday()}</option>
 		</select>
 	</div>
+	<fieldset>
+		<legend class="label">{m.capacity_title()}</legend>
+		<div class="grid grid-cols-2 gap-3">
+			<div>
+				<label class="muted mb-1 block text-xs" for="capWd">{m.capacity_weekday()}</label>
+				<input
+					class="input"
+					id="capWd"
+					name="capacityWeekdayMin"
+					type="number"
+					min="0"
+					max="24"
+					step="0.5"
+					value={hoursOf(data.user.capacityWeekdayMin)}
+				/>
+			</div>
+			<div>
+				<label class="muted mb-1 block text-xs" for="capWe">{m.capacity_weekend()}</label>
+				<input
+					class="input"
+					id="capWe"
+					name="capacityWeekendMin"
+					type="number"
+					min="0"
+					max="24"
+					step="0.5"
+					value={hoursOf(data.user.capacityWeekendMin)}
+				/>
+			</div>
+		</div>
+		<p class="muted mt-1 text-xs">{m.capacity_hint()}</p>
+	</fieldset>
 	<div class="flex items-center gap-3">
 		<button class="btn">{m.save()}</button>
 		{#if form?.saved}<span class="muted">{m.saved()}</span>{/if}

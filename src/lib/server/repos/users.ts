@@ -46,7 +46,13 @@ export async function countUsers(): Promise<number> {
 
 export async function updateUserSettings(
 	ctx: { userId: string },
-	patch: { locale: string; timezone: string; weekStart: number }
+	patch: {
+		locale: string;
+		timezone: string;
+		weekStart: number;
+		capacityWeekdayMin: number | null;
+		capacityWeekendMin: number | null;
+	}
 ): Promise<void> {
 	await db.update(users).set(patch).where(eq(users.id, ctx.userId));
 }

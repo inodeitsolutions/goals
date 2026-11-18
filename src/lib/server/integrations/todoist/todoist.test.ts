@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ProviderAuthError, ProviderRateLimitError, ProviderRecurringError } from '../sdk';
 import { TODOIST_BASE } from './client';
 import { todoist } from './index';
+import { mapItem } from './map';
 
 const server = setupServer();
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
@@ -325,12 +326,40 @@ describe('todoist writes', () => {
 		);
 	});
 
-	it('advertises create, complete and reschedule', () => {
+	it('advertises create, complete, reschedule and estimate', () => {
 		expect(todoist.manifest.taskFeatures).toEqual({
 			create: true,
 			complete: true,
-			reschedule: true
+			reschedule: true,
+			estimate: true
 		});
+	});
+
+	it('sets and clears a duration in minutes', async () => {
+		const posted: unknown[] = [];
+		server.use(
+			http.post(`${TODOIST_BASE}/tasks/:id`, async ({ request, params }) => {
+				posted.push([params.id, await request.json()]);
+				return HttpResponse.json(item(String(params.id)));
+			})
+		);
+		const t = provider().tasks!;
+		await t.setTaskDuration!('7', 45);
+		await t.setTaskDuration!('7', null);
+		expect(posted).toEqual([
+			['7', { duration: 45, duration_unit: 'minute' }],
+			['7', { duration: null, duration_unit: null }]
+		]);
+	});
+
+	it('reads minute durations and skips day durations', () => {
+		expect(
+			mapItem({ id: '1', content: 'a', duration: { amount: 30, unit: 'minute' } }).durationMin
+		).toBe(30);
+		expect(
+			mapItem({ id: '2', content: 'b', duration: { amount: 2, unit: 'day' } }).durationMin
+		).toBeNull();
+		expect(mapItem({ id: '3', content: 'c' }).durationMin).toBeNull();
 	});
 
 	it('reschedules: reads the task, then posts the new due day', async () => {

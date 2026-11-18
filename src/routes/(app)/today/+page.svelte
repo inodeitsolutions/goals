@@ -4,8 +4,9 @@
 	import { taskErrorText } from '../../../lib/task-errors';
 	import Icon from '../../../lib/components/Icon.svelte';
 	import RescheduleMenu from '../../../lib/components/RescheduleMenu.svelte';
+	import EstimateMenu from '../../../lib/components/EstimateMenu.svelte';
 	import { alertDot, alertText } from '../../../lib/alert-text';
-	import { fmtDayMonth, fmtWeekday } from '../../../lib/format';
+	import { fmtDayMonth, fmtDuration, fmtWeekday } from '../../../lib/format';
 	import { metricName } from '../../../lib/metric-labels';
 	import type { Reminder } from '../../../lib/core/reminders';
 	import type { PageProps } from './$types';
@@ -116,6 +117,18 @@
 							class="badge {group.late && group.list.length ? 'badge-bad' : 'badge-idle'} text-xs"
 							>{group.list.length}</span
 						>
+						{#if !group.late && (data.todayLoad.minutes > 0 || data.todayLoad.capacity !== null)}
+							{@const l = data.todayLoad}
+							<span
+								class="ml-auto text-sm font-normal tabular-nums {l.over
+									? 'font-medium text-red-600 dark:text-red-400'
+									: 'muted'}"
+								title={l.unestimated ? m.capacity_unestimated({ n: l.unestimated }) : undefined}
+								>{fmtDuration(l.minutes)}{l.capacity !== null
+									? ` / ${fmtDuration(l.capacity)}`
+									: ''}{l.unestimated ? ' +?' : ''}</span
+							>
+						{/if}
 					</h2>
 					{#if group.list.length === 0}
 						<p class="muted card">
@@ -156,6 +169,9 @@
 											{#if group.late && t.dueDate}· {fmtDayMonth(t.dueDate)}{/if}
 										</div>
 									</div>
+									{#if t.canEstimate}
+										<EstimateMenu taskId={t.id} action="?/estimate" current={t.durationMin} />
+									{/if}
 									{#if t.canReschedule}
 										<RescheduleMenu
 											taskId={t.id}

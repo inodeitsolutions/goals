@@ -24,6 +24,9 @@ export type SessionUser = {
 	locale: string;
 	timezone: string;
 	weekStart: number;
+	/** Minutes per day for tasks (weekday / Saturday+Sunday); null = not set. */
+	capacityWeekdayMin: number | null;
+	capacityWeekendMin: number | null;
 };
 
 /** Returns the user for a valid token, sliding the expiry forward when it is half used. */
@@ -38,7 +41,9 @@ export async function validateSession(
 			email: users.email,
 			locale: users.locale,
 			timezone: users.timezone,
-			weekStart: users.weekStart
+			weekStart: users.weekStart,
+			capacityWeekdayMin: users.capacityWeekdayMin,
+			capacityWeekendMin: users.capacityWeekendMin
 		})
 		.from(sessions)
 		.innerJoin(users, eq(users.id, sessions.userId))
@@ -58,7 +63,9 @@ export async function validateSession(
 		email: row.email,
 		locale: row.locale,
 		timezone: row.timezone,
-		weekStart: row.weekStart
+		weekStart: row.weekStart,
+		capacityWeekdayMin: row.capacityWeekdayMin,
+		capacityWeekendMin: row.capacityWeekendMin
 	};
 	return { user, renewedUntil };
 }

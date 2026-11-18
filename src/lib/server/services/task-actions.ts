@@ -11,6 +11,7 @@ import {
 	getTaskWithRef,
 	markTaskCompleted,
 	setTaskDueDate,
+	setTaskDuration,
 	upsertTasks
 } from '../repos/tasks';
 import { rebuildLinks } from './links';
@@ -119,6 +120,29 @@ export async function rescheduleTask(
 	try {
 		await reschedule.call(opened.provider.tasks, found.externalId, dueDate);
 		await setTaskDueDate(ctx, taskId, dueDate);
+		return { ok: true };
+	} catch (e) {
+		return fail(classify(e));
+	}
+}
+
+/** Sets (or clears, with null) an open task's effort estimate at the provider and mirrors it. */
+export async function estimateTask(
+	ctx: UserContext,
+	taskId: string,
+	minutes: number | null
+): Promise<ActionResult> {
+	const found = await getTaskWithRef(ctx, taskId);
+	if (!found || found.task.status !== 'open') return fail('not_found');
+	if ((found.task.durationMin ?? null) === minutes) return { ok: true };
+
+	const opened = await openProvider(ctx, found.task.integrationId);
+	const estimate = opened?.provider.tasks?.setTaskDuration;
+	if (!opened || !estimate || !opened.mod.manifest.taskFeatures?.estimate)
+		return fail('unsupported');
+	try {
+		await estimate.call(opened.provider.tasks, found.externalId, minutes);
+		await setTaskDuration(ctx, taskId, minutes);
 		return { ok: true };
 	} catch (e) {
 		return fail(classify(e));

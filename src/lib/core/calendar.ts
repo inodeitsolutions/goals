@@ -72,6 +72,10 @@ export interface BoardTask {
 	canComplete: boolean;
 	/** Whether its due date can be changed from the app. */
 	canReschedule: boolean;
+	/** Effort estimate in minutes. */
+	durationMin: number | null;
+	/** Whether the estimate can be changed from the app. */
+	canEstimate: boolean;
 }
 
 /** The day a task is shown on, or null for "no date". */

@@ -7,9 +7,10 @@
 	import PhaseTimeline from '../../../../lib/components/PhaseTimeline.svelte';
 	import TaskBoard from '../../../../lib/components/TaskBoard.svelte';
 	import RescheduleMenu from '../../../../lib/components/RescheduleMenu.svelte';
+	import EstimateMenu from '../../../../lib/components/EstimateMenu.svelte';
 	import MetricChart from '../../../../lib/components/MetricChart.svelte';
 	import HabitLog from '../../../../lib/components/HabitLog.svelte';
-	import { fmtDate, fmtDateTime, fmtNumber } from '../../../../lib/format';
+	import { fmtDate, fmtDateTime, fmtDuration, fmtNumber } from '../../../../lib/format';
 	import { metricName } from '../../../../lib/metric-labels';
 	import * as messages from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
@@ -84,6 +85,7 @@
 		data.completableIntegrations.includes(integrationId);
 	const canReschedule = (integrationId: string) =>
 		data.reschedulableIntegrations.includes(integrationId);
+	const canEstimate = (integrationId: string) => data.estimableIntegrations.includes(integrationId);
 	const prioLabel = (p: number) => `P${5 - p}`; // Todoist shows 4 (highest) as p1
 
 	// Metrics sharing a group (blood pressure) are drawn on one chart.
@@ -379,6 +381,8 @@
 			weekStart={data.weekStart}
 			completeAction="?/taskComplete"
 			rescheduleAction="?/taskReschedule"
+			estimateAction="?/taskEstimate"
+			capacity={data.capacity}
 		/>
 	{:else}
 		{#if s.openTasks.length + s.completedTasks.length === 0}
@@ -412,6 +416,11 @@
 							{[t.dueDate && m.task_due({ date: fmtDate(t.dueDate) }), prioLabel(t.priority)]
 								.filter(Boolean)
 								.join(' · ')}
+							{#if canEstimate(t.integrationId)}
+								<EstimateMenu taskId={t.id} action="?/taskEstimate" current={t.durationMin} />
+							{:else if t.durationMin}
+								· {fmtDuration(t.durationMin)}
+							{/if}
 							{#if canReschedule(t.integrationId)}
 								<RescheduleMenu
 									taskId={t.id}

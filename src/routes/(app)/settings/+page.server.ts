@@ -15,6 +15,16 @@ import {
 } from '../../../lib/server/repos/users';
 import type { Actions } from './$types';
 
+const hours = z.preprocess(
+	(v) => (v === '' || v == null ? null : v),
+	z.coerce
+		.number()
+		.min(0)
+		.max(24)
+		.transform((h) => Math.round(h * 60))
+		.nullable()
+);
+
 const schema = z.object({
 	locale: z.enum(['sr-latn', 'en']),
 	timezone: z.string().refine((tz) => {
@@ -28,7 +38,10 @@ const schema = z.object({
 	weekStart: z.coerce
 		.number()
 		.int()
-		.refine((n) => n === 0 || n === 1)
+		.refine((n) => n === 0 || n === 1),
+	// Hours in the form, minutes in the database; empty = not set.
+	capacityWeekdayMin: hours,
+	capacityWeekendMin: hours
 });
 
 export const load = () => ({ timezones: Intl.supportedValuesOf('timeZone') });

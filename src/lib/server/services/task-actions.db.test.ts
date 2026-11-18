@@ -12,8 +12,12 @@ const remote = vi.hoisted(() => ({
 	created: [] as unknown[],
 	completed: [] as string[],
 	moved: [] as [string, string | null][],
+	estimated: [] as [string, number | null][],
 	failWith: null as null | Error,
-	features: { create: true, complete: true, reschedule: true } as Record<string, boolean>
+	features: { create: true, complete: true, reschedule: true, estimate: true } as Record<
+		string,
+		boolean
+	>
 }));
 
 vi.mock('../integrations/registry', async () => {
@@ -79,6 +83,10 @@ vi.mock('../integrations/registry', async () => {
 				rescheduleTask: async (id: string, day: string | null) => {
 					if (remote.failWith) throw remote.failWith;
 					remote.moved.push([id, day]);
+				},
+				setTaskDuration: async (id: string, minutes: number | null) => {
+					if (remote.failWith) throw remote.failWith;
+					remote.estimated.push([id, minutes]);
 				}
 			}
 		})
@@ -91,7 +99,8 @@ const { createGoal, addPhase, listPhases } = await import('../repos/goals');
 const { createIntegration } = await import('../repos/integrations');
 const { addRule, listRules, listGoalTasks, getTaskWithRef } = await import('../repos/tasks');
 const { rebuildLinks } = await import('./links');
-const { createTaskFromRule, completeTask, rescheduleTask } = await import('./task-actions');
+const { createTaskFromRule, completeTask, estimateTask, rescheduleTask } =
+	await import('./task-actions');
 const { db } = await import('../db');
 const { tasks } = await import('../db/schema');
 
@@ -164,7 +173,7 @@ describe('createTaskFromRule', () => {
 			ok: false,
 			error: 'unsupported'
 		});
-		remote.features = { create: true, complete: true, reschedule: true };
+		remote.features = { create: true, complete: true, reschedule: true, estimate: true };
 	});
 
 	it('maps provider failures to safe error codes and stores nothing', async () => {
@@ -242,7 +251,42 @@ describe('rescheduleTask', () => {
 			ok: false,
 			error: 'unsupported'
 		});
-		remote.features = { create: true, complete: true, reschedule: true };
+		remote.features = { create: true, complete: true, reschedule: true, estimate: true };
+	});
+});
+
+describe('estimateTask', () => {
+	let taskId: string;
+	beforeAll(async () => {
+		await createTaskFromRule(A, { ruleId: goalRule, title: 'Estimate me' });
+		taskId = (await listGoalTasks(A, goalId)).find((t) => t.title === 'Estimate me')!.id;
+	});
+	const minutes = async () =>
+		(await listGoalTasks(A, goalId)).find((t) => t.id === taskId)!.durationMin;
+
+	it('sets and clears the estimate at the provider and mirrors it', async () => {
+		const ext = (await getTaskWithRef(A, taskId))!.externalId;
+		expect(await estimateTask(A, taskId, 45)).toEqual({ ok: true });
+		expect(remote.estimated.at(-1)).toEqual([ext, 45]);
+		expect(await minutes()).toBe(45);
+		expect(await estimateTask(A, taskId, null)).toEqual({ ok: true });
+		expect(await minutes()).toBeNull();
+	});
+
+	it('skips a no-op and refuses other users, failures and unsupported sources', async () => {
+		const n = remote.estimated.length;
+		expect(await estimateTask(A, taskId, null)).toEqual({ ok: true });
+		expect(remote.estimated.length).toBe(n);
+		expect(await estimateTask(B, taskId, 30)).toEqual({ ok: false, error: 'not_found' });
+
+		remote.failWith = new Error('plan does not allow durations');
+		expect(await estimateTask(A, taskId, 30)).toEqual({ ok: false, error: 'failed' });
+		remote.failWith = null;
+		expect(await minutes()).toBeNull();
+
+		remote.features = { create: true, complete: true, reschedule: true, estimate: false };
+		expect(await estimateTask(A, taskId, 30)).toEqual({ ok: false, error: 'unsupported' });
+		remote.features = { create: true, complete: true, reschedule: true, estimate: true };
 	});
 });
 

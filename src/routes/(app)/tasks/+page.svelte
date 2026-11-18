@@ -35,5 +35,7 @@
 		showGoals={!data.goalId}
 		completeAction="?/complete"
 		rescheduleAction="?/reschedule"
+		estimateAction="?/estimate"
+		capacity={data.capacity}
 	/>
 {/key}

@@ -31,6 +31,7 @@ export interface TaskUpsert {
 	containerIds: string[];
 	tags: string[];
 	url: string | null;
+	durationMin?: number | null;
 }
 
 export const toCoreTask = (r: TaskRow): Task => ({
@@ -42,7 +43,8 @@ export const toCoreTask = (r: TaskRow): Task => ({
 	completedAt: r.completedAt,
 	containerIds: r.containerIds,
 	tags: r.tags,
-	url: r.url
+	url: r.url,
+	durationMin: r.durationMin
 });
 
 const CHUNK = 200;
@@ -89,6 +91,7 @@ export async function upsertTasks(
 					status: t.status,
 					dueDate: t.dueDate,
 					priority: t.priority,
+					durationMin: t.durationMin ?? null,
 					containerIds: t.containerIds,
 					tags: t.tags,
 					url: t.url,
@@ -456,7 +459,7 @@ export async function getTaskWithRef(
 	return row;
 }
 
-/** Local mirror of a completion we just performed at the provider (the next sync confirms it). */
+/** Local mirror of a due date we just set at the provider (the next sync confirms it). */
 export async function setTaskDueDate(
 	ctx: UserContext,
 	taskId: string,
@@ -465,6 +468,18 @@ export async function setTaskDueDate(
 	await db
 		.update(tasks)
 		.set({ dueDate })
+		.where(owned(ctx, tasks, eq(tasks.id, taskId)));
+}
+
+/** Local mirror of an estimate we just set at the provider. */
+export async function setTaskDuration(
+	ctx: UserContext,
+	taskId: string,
+	durationMin: number | null
+): Promise<void> {
+	await db
+		.update(tasks)
+		.set({ durationMin })
 		.where(owned(ctx, tasks, eq(tasks.id, taskId)));
 }
 

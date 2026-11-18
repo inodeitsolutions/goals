@@ -12,10 +12,12 @@
 		weekDays,
 		type BoardTask
 	} from '../core/calendar';
+	import { capacityOf, loadOf, weekLoad, type Capacity, type Load } from '../core/capacity';
 	import Icon from './Icon.svelte';
+	import EstimateMenu from './EstimateMenu.svelte';
 	import RescheduleMenu from './RescheduleMenu.svelte';
 	import { taskErrorText } from '../task-errors';
-	import { fmtDayMonth, fmtDayNumber, fmtMonthYear, fmtWeekday } from '../format';
+	import { fmtDayMonth, fmtDayNumber, fmtDuration, fmtMonthYear, fmtWeekday } from '../format';
 
 	let {
 		tasks,
@@ -23,7 +25,9 @@
 		weekStart,
 		showGoals = false,
 		completeAction = '',
-		rescheduleAction = ''
+		rescheduleAction = '',
+		estimateAction = '',
+		capacity = { weekdayMin: null, weekendMin: null }
 	}: {
 		tasks: BoardTask[];
 		today: string;
@@ -33,6 +37,10 @@
 		completeAction?: string;
 		/** Form action that moves a task (`id`, `dueDate`); enables the menu and drag & drop. */
 		rescheduleAction?: string;
+		/** Form action that sets an estimate (`id`, `minutes`). */
+		estimateAction?: string;
+		/** Minutes per day the user has for tasks. */
+		capacity?: Capacity;
 	} = $props();
 
 	let mode = $state<'kanban' | 'calendar'>('kanban');
@@ -45,6 +53,9 @@
 	const grid = $derived(monthGrid(anchor, weekStart));
 	const index = $derived(indexByDay(tasks));
 	const monthMode = $derived(mode === 'calendar' && range === 'month');
+	const dayLoad = (d: string) => loadOf(board.byDay[d], capacityOf(d, capacity));
+	const week = $derived(weekLoad(board.byDay, days, today, capacity));
+	const canEstimate = (t: BoardTask) => !!estimateAction && t.canEstimate && t.status === 'open';
 
 	const title = $derived(
 		monthMode ? fmtMonthYear(anchor) : `${fmtDayMonth(days[0])} – ${fmtDayMonth(days[6])}`
@@ -167,15 +178,41 @@
 			<div class="muted mt-1 text-xs">{t.goals.map((g) => g.title).join(', ')}</div>
 		{/if}
 		{#if t.phaseTitle}<div class="muted text-xs">{t.phaseTitle}</div>{/if}
+		{#if canEstimate(t)}
+			<div class="mt-1 -ml-1 flex">
+				<EstimateMenu taskId={t.id} action={estimateAction} current={t.durationMin} align="left" />
+			</div>
+		{:else if t.durationMin}
+			<div class="muted mt-1 flex items-center gap-1 text-xs">
+				<Icon name="clock" class="size-3.5" />{fmtDuration(t.durationMin)}
+			</div>
+		{/if}
 	</div>
 {/snippet}
 
-{#snippet dayHeader(d: string)}
-	<div class="mb-2 flex items-baseline justify-between">
-		<span class="font-medium {d === today ? 'text-blue-600 dark:text-blue-400' : ''}"
-			>{fmtWeekday(d)}</span
+{#snippet loadText(l: Load)}
+	{#if l.minutes > 0 || l.capacity !== null}
+		<span
+			class="text-xs tabular-nums {l.over
+				? 'font-medium text-red-600 dark:text-red-400'
+				: 'text-neutral-500 dark:text-neutral-400'}"
+			title={l.unestimated ? m.capacity_unestimated({ n: l.unestimated }) : undefined}
+			>{fmtDuration(l.minutes)}{l.capacity !== null
+				? ` / ${fmtDuration(l.capacity)}`
+				: ''}{l.unestimated ? ' +?' : ''}</span
 		>
-		<span class="muted">{fmtDayMonth(d)}</span>
+	{/if}
+{/snippet}
+
+{#snippet dayHeader(d: string)}
+	<div class="mb-2">
+		<div class="flex items-baseline justify-between">
+			<span class="font-medium {d === today ? 'text-blue-600 dark:text-blue-400' : ''}"
+				>{fmtWeekday(d)}</span
+			>
+			<span class="muted">{fmtDayMonth(d)}</span>
+		</div>
+		{#if d >= today}{@render loadText(dayLoad(d))}{/if}
 	</div>
 {/snippet}
 
@@ -225,7 +262,14 @@
 </div>
 
 <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-	<span class="font-semibold tracking-tight">{title}</span>
+	<span class="flex flex-wrap items-baseline gap-x-3">
+		<span class="font-semibold tracking-tight">{title}</span>
+		{#if !monthMode && week && (week.minutes > 0 || week.capacity !== null)}
+			<span class="text-sm {week.over ? 'text-red-600 dark:text-red-400' : 'muted'}">
+				{m.capacity_week()}: {@render loadText(week)}
+			</span>
+		{/if}
+	</span>
 	{#if !monthMode && tasks.some(canMove)}
 		<span class="muted hidden text-xs md:inline">{m.board_drag_hint()}</span>
 	{/if}
@@ -244,7 +288,10 @@
 					class="mb-2 flex items-baseline justify-between font-medium text-red-700 dark:text-red-400"
 				>
 					{m.col_overdue()}
-					<span class="text-sm tabular-nums">{board.overdue.length}</span>
+					<span class="flex items-baseline gap-2 text-sm tabular-nums">
+						{@render loadText(loadOf(board.overdue, null))}
+						{board.overdue.length}
+					</span>
 				</div>
 				<div class="flex flex-col gap-2">
 					{#each board.overdue as t (t.id)}{@render card(t)}{/each}

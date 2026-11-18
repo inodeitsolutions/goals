@@ -21,7 +21,7 @@ export async function buildBoardTasks(
 		completedSince: new Date(now.getTime() - COMPLETED_DAYS * DAY_MS)
 	});
 	const integrations = await listIntegrations(ctx);
-	const withFeature = (f: 'complete' | 'reschedule') =>
+	const withFeature = (f: 'complete' | 'reschedule' | 'estimate') =>
 		new Set(
 			integrations
 				.filter((i) => getModule(i.providerId)?.manifest.taskFeatures?.[f])
@@ -29,6 +29,7 @@ export async function buildBoardTasks(
 		);
 	const completable = withFeature('complete');
 	const reschedulable = withFeature('reschedule');
+	const estimable = withFeature('estimate');
 	const byTask = new Map<string, BoardTask>();
 	for (const { task, goalId, goalTitle, phaseTitle } of rows) {
 		const existing = byTask.get(task.id);
@@ -48,7 +49,9 @@ export async function buildBoardTasks(
 			goals: [{ id: goalId, title: goalTitle }],
 			phaseTitle,
 			canComplete: completable.has(task.integrationId),
-			canReschedule: reschedulable.has(task.integrationId)
+			canReschedule: reschedulable.has(task.integrationId),
+			durationMin: task.durationMin,
+			canEstimate: estimable.has(task.integrationId)
 		});
 	}
 	return [...byTask.values()];

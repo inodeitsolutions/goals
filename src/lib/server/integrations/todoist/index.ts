@@ -79,7 +79,7 @@ export const todoist: IntegrationModule = {
 		capabilities: ['tasks'],
 		auth: { type: 'api_token' },
 		configSchema: z.object({}),
-		taskFeatures: { create: true, complete: true, reschedule: true },
+		taskFeatures: { create: true, complete: true, reschedule: true, estimate: true },
 		ruleTypes: [projectRule, sectionRule, labelRule, taskRule]
 	},
 
@@ -176,6 +176,16 @@ export const todoist: IntegrationModule = {
 					const due = (await client.request<TdItem>('GET', path)).due;
 					if (due?.is_recurring) throw new ProviderRecurringError();
 					await client.request('POST', path, { body: dueBody(due?.date ?? null, dueDate) });
+				},
+
+				setTaskDuration: async (externalId, minutes) => {
+					need();
+					await client.request('POST', `/tasks/${encodeURIComponent(externalId)}`, {
+						body:
+							minutes === null
+								? { duration: null, duration_unit: null }
+								: { duration: minutes, duration_unit: 'minute' }
+					});
 				}
 			}
 		};

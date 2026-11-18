@@ -15,6 +15,8 @@ export interface Task {
 	containerIds: string[];
 	tags: string[];
 	url: string | null;
+	/** Effort estimate in minutes, when the source has one. */
+	durationMin?: number | null;
 }
 
 export interface MetricPoint {

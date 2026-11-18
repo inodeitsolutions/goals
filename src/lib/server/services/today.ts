@@ -1,4 +1,5 @@
 import { buildAlerts } from '../../core/alerts';
+import { capacityOf, loadOf } from '../../core/capacity';
 import { dateIn, previousWeekStart, weekStartOf } from '../../core/calendar';
 import { buildReminders } from '../../core/reminders';
 import { listGoals } from '../repos/goals';
@@ -14,7 +15,12 @@ import { summarizeGoal } from './goal-summary';
  */
 export async function buildToday(
 	ctx: UserContext,
-	user: { timezone: string; weekStart: number },
+	user: {
+		timezone: string;
+		weekStart: number;
+		capacityWeekdayMin?: number | null;
+		capacityWeekendMin?: number | null;
+	},
 	now = new Date()
 ) {
 	const weekStart = user.weekStart === 0 ? 0 : 1;
@@ -43,11 +49,19 @@ export async function buildToday(
 	const byPriority = (a: (typeof tasks)[number], b: (typeof tasks)[number]) =>
 		b.priority - a.priority || (a.dueDate ?? '').localeCompare(b.dueDate ?? '');
 
+	const dueToday = open.filter((t) => t.dueDate === today).sort(byPriority);
+	const overdue = open.filter((t) => t.dueDate! < today).sort(byPriority);
+	const capacity = {
+		weekdayMin: user.capacityWeekdayMin ?? null,
+		weekendMin: user.capacityWeekendMin ?? null
+	};
 	return {
 		today,
 		weekStart: weekStart as 0 | 1,
-		overdue: open.filter((t) => t.dueDate! < today).sort(byPriority),
-		dueToday: open.filter((t) => t.dueDate === today).sort(byPriority),
+		overdue,
+		dueToday,
+		/** Today's planned effort; overdue work is listed apart and not counted in. */
+		todayLoad: loadOf(dueToday, capacityOf(today, capacity)),
 		doneToday: tasks.filter((t) => t.status === 'completed' && t.completedDate === today).length,
 		focus,
 		habits: summaries.flatMap((s) =>

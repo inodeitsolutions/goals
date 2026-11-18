@@ -45,3 +45,10 @@ export const fmtMonthYear = (d: string) =>
 		day(d)
 	);
 export const fmtDayNumber = (d: string) => String(Number(d.slice(8, 10)));
+
+/** Effort in minutes as "1 h 30 min" (same units in both languages). */
+export function fmtDuration(min: number): string {
+	const h = Math.floor(min / 60);
+	const m = min % 60;
+	return h && m ? `${h} h ${m} min` : h ? `${h} h` : `${m} min`;
+}

@@ -29,6 +29,13 @@
       "when": 1794931647856,
       "tag": "0003_habits",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1794935177929,
+      "tag": "0004_capacity",
+      "breakpoints": true
     }
   ]
 }

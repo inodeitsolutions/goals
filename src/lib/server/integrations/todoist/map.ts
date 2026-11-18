@@ -10,6 +10,7 @@ export interface TdItem {
 	labels?: string[] | null;
 	priority?: number | null;
 	due?: { date?: string | null; is_recurring?: boolean | null } | null;
+	duration?: { amount?: number | null; unit?: string | null } | null;
 	checked?: boolean | number | null;
 	completed_at?: string | null;
 	is_deleted?: boolean | number | null;
@@ -58,6 +59,11 @@ export function mapItem(item: TdItem, opts: { forceCompleted?: boolean } = {}): 
 			...(item.section_id ? [sectionKey(item.section_id)] : [])
 		],
 		tags: item.labels ?? [],
+		// A duration in days spans several days rather than estimating effort, so it is skipped.
+		durationMin:
+			item.duration?.unit === 'minute' && Number(item.duration.amount) > 0
+				? Number(item.duration.amount)
+				: null,
 		url: item.url ?? `https://app.todoist.com/app/task/${item.id}`
 	};
 }

@@ -2,8 +2,12 @@ import { dateIn } from '../../../lib/core/calendar';
 import { listGoals } from '../../../lib/server/repos/goals';
 import { buildBoardTasks } from '../../../lib/server/services/board';
 import { fail } from '@sveltejs/kit';
-import { parseReschedule } from '../../../lib/server/task-form';
-import { completeTask, rescheduleTask } from '../../../lib/server/services/task-actions';
+import { parseEstimate, parseReschedule } from '../../../lib/server/task-form';
+import {
+	completeTask,
+	estimateTask,
+	rescheduleTask
+} from '../../../lib/server/services/task-actions';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -18,11 +22,21 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		goals: goals.map((g) => ({ id: g.id, title: g.title })),
 		goalId: goalId ?? '',
 		today: dateIn(timezone),
-		weekStart: (weekStart === 0 ? 0 : 1) as 0 | 1
+		weekStart: (weekStart === 0 ? 0 : 1) as 0 | 1,
+		capacity: {
+			weekdayMin: locals.user!.capacityWeekdayMin,
+			weekendMin: locals.user!.capacityWeekendMin
+		}
 	};
 };
 
 export const actions: Actions = {
+	estimate: async ({ request, locals }) => {
+		const parsed = parseEstimate(await request.formData());
+		if (!parsed) return fail(400, { taskError: 'failed' as const });
+		const r = await estimateTask({ userId: locals.user!.id }, parsed.id, parsed.minutes);
+		if (!r.ok) return fail(400, { taskError: r.error });
+	},
 	reschedule: async ({ request, locals }) => {
 		const parsed = parseReschedule(await request.formData());
 		if (!parsed) return fail(400, { taskError: 'failed' as const });

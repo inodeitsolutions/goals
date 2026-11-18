@@ -5,6 +5,7 @@ import {
 	index,
 	int,
 	mysqlTable,
+	smallint,
 	text,
 	tinyint,
 	uniqueIndex,
@@ -26,6 +27,9 @@ export const users = mysqlTable('users', {
 	locale: varchar('locale', { length: 10 }).notNull().default('sr-latn'),
 	timezone: varchar('timezone', { length: 64 }).notNull().default('Europe/Belgrade'),
 	weekStart: tinyint('week_start').notNull().default(1), // 1 = Monday
+	// Minutes per day available for tasks; null = not set (no capacity shown).
+	capacityWeekdayMin: smallint('capacity_weekday_min'),
+	capacityWeekendMin: smallint('capacity_weekend_min'),
 	createdAt: createdAt()
 });
 
@@ -244,6 +248,7 @@ export const tasks = mysqlTable(
 		status: varchar('status', { length: 16 }).$type<TaskStatus>().notNull().default('open'),
 		dueDate: date('due_date', { mode: 'string' }),
 		priority: tinyint('priority').notNull().default(1),
+		durationMin: int('duration_min'), // effort estimate from the provider
 		containerIds: jsonText<string[]>('container_ids').notNull(),
 		tags: jsonText<string[]>('tags').notNull(),
 		url: varchar('url', { length: 1024 }),
