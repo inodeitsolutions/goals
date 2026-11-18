@@ -337,3 +337,33 @@ export const weeklyReviewItems = mysqlTable(
 	},
 	(t) => [uniqueIndex('review_items_uq').on(t.reviewId, t.goalId)]
 );
+
+export const quarterlyReviews = mysqlTable(
+	'quarterly_reviews',
+	{
+		id: pk(),
+		userId: userId(),
+		quarterStart: date('quarter_start', { mode: 'string' }).notNull(),
+		completedAt: utc('completed_at'),
+		notes: text('notes')
+	},
+	(t) => [uniqueIndex('qreviews_user_quarter_uq').on(t.userId, t.quarterStart)]
+);
+
+export const quarterlyReviewItems = mysqlTable(
+	'quarterly_review_items',
+	{
+		id: pk(),
+		userId: userId(),
+		reviewId: idRef('review_id')
+			.notNull()
+			.references(() => quarterlyReviews.id, { onDelete: 'cascade' }),
+		goalId: idRef('goal_id')
+			.notNull()
+			.references(() => goals.id, { onDelete: 'cascade' }),
+		snapshot: jsonText<Record<string, unknown>>('snapshot').notNull(),
+		/** What the user means to do with the goal next quarter. */
+		intention: text('intention')
+	},
+	(t) => [uniqueIndex('qreview_items_uq').on(t.reviewId, t.goalId)]
+);

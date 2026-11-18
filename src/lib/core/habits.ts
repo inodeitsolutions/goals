@@ -52,3 +52,24 @@ export function habitBehind(
 	for (let d = 0; d < 7; d++) if (addDays(start, d) >= today) left++;
 	return done + left < target;
 }
+
+/** Weeks whose first day falls in [from, to) and is not after `today`, oldest first. */
+export function habitWeeksBetween(
+	days: string[],
+	from: string,
+	to: string,
+	today: string,
+	weekStart: 0 | 1,
+	target: number
+): HabitWeek[] {
+	const set = new Set(days);
+	const out: HabitWeek[] = [];
+	let start = weekStartOf(from, weekStart);
+	if (start < from) start = addDays(start, 7);
+	for (; start < to && start <= today; start = addDays(start, 7)) {
+		let done = 0;
+		for (let d = 0; d < 7; d++) if (set.has(addDays(start, d))) done++;
+		out.push({ start, done, met: done >= target });
+	}
+	return out;
+}

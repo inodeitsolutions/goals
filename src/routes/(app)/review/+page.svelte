@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
 	import DigestView from '../../../lib/components/DigestView.svelte';
+	import ReviewTabs from '../../../lib/components/ReviewTabs.svelte';
 	import { fmtDate, fmtDayMonth } from '../../../lib/format';
 	import type { PageProps } from './$types';
 
@@ -13,6 +14,8 @@
 	const current = $derived(data.digests[step]);
 	const range = $derived(`${fmtDayMonth(data.weekStart)} – ${fmtDayMonth(data.weekEnd)}`);
 </script>
+
+<ReviewTabs active="week" />
 
 <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 	<div>

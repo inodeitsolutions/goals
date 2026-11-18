@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { habitBehind, habitStreak, habitWeeks } from './habits';
+import { habitBehind, habitStreak, habitWeeks, habitWeeksBetween } from './habits';
 
 // Tuesday; Monday weeks start on Nov 16, Nov 9, Nov 2.
 const TODAY = '2026-11-17';
@@ -52,5 +52,24 @@ describe('habitBehind', () => {
 		// Sunday is the last day of a Monday week.
 		expect(habitBehind(2, 3, '2026-11-22', 1)).toBe(false);
 		expect(habitBehind(1, 3, '2026-11-22', 1)).toBe(true);
+	});
+});
+
+describe('habitWeeksBetween', () => {
+	it('takes weeks starting inside the range and not after today', () => {
+		// Oct 1 2026 is a Thursday: the first Monday week inside Q4 starts Oct 5.
+		const w = habitWeeksBetween(
+			['2026-10-05', '2026-10-07', '2026-10-12'],
+			'2026-10-01',
+			'2027-01-01',
+			'2026-10-20',
+			1,
+			2
+		);
+		expect(w).toEqual([
+			{ start: '2026-10-05', done: 2, met: true },
+			{ start: '2026-10-12', done: 1, met: false },
+			{ start: '2026-10-19', done: 0, met: false }
+		]);
 	});
 });

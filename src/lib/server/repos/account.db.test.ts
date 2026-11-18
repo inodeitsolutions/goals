@@ -4,6 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { db } from '../db';
 import * as schema from '../db/schema';
 import { saveReviewStep } from '../services/review';
+import { saveQuarterStep } from '../services/quarter-review';
+import { quarterOf } from '../../core/quarter';
 import { deleteAccount, EXPORT_TABLES, exportUserData } from './account';
 import { addNote, addPhase, createGoal } from './goals';
 import { setCheckin } from './habits';
@@ -79,6 +81,11 @@ async function seed(ctx: { userId: string }, tag: string) {
 			now: new Date('2026-11-02T10:00:00Z')
 		},
 		{ goalId: goal.id, focus: `${tag} focus`, values: {} }
+	);
+	await saveQuarterStep(
+		ctx,
+		{ quarter: quarterOf('2026-07-01'), timezone: 'UTC', weekStart: 1 },
+		{ goalId: goal.id, intention: `${tag} intention` }
 	);
 }
 

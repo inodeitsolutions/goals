@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt } from 'drizzle-orm';
 import { db } from '../db';
 import { goalMetrics, metricEntries, metricGroups, metrics } from '../db/schema';
 import { catalogEntry, METRIC_CATALOG } from '../../core/metric-catalog';
@@ -127,10 +127,11 @@ export async function deleteEntry(ctx: UserContext, id: string): Promise<void> {
 export async function listEntries(
 	ctx: UserContext,
 	metricId: string,
-	opts: { since?: Date; limit?: number } = {}
+	opts: { since?: Date; until?: Date; limit?: number } = {}
 ): Promise<Entry[]> {
 	const conds = [eq(metricEntries.metricId, metricId)];
 	if (opts.since) conds.push(gte(metricEntries.measuredAt, opts.since));
+	if (opts.until) conds.push(lt(metricEntries.measuredAt, opts.until)); // exclusive
 	const q = db
 		.select()
 		.from(metricEntries)
@@ -139,11 +140,18 @@ export async function listEntries(
 	return opts.limit ? q.limit(opts.limit) : q;
 }
 
-export async function latestEntry(ctx: UserContext, metricId: string): Promise<Entry | undefined> {
+/** The latest entry, or the latest one strictly before `before`. */
+export async function latestEntry(
+	ctx: UserContext,
+	metricId: string,
+	before?: Date
+): Promise<Entry | undefined> {
+	const conds = [eq(metricEntries.metricId, metricId)];
+	if (before) conds.push(lt(metricEntries.measuredAt, before));
 	const [e] = await db
 		.select()
 		.from(metricEntries)
-		.where(owned(ctx, metricEntries, eq(metricEntries.metricId, metricId)))
+		.where(owned(ctx, metricEntries, and(...conds)))
 		.orderBy(desc(metricEntries.measuredAt))
 		.limit(1);
 	return e;

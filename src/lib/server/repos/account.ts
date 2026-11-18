@@ -13,6 +13,8 @@ import {
 	metricEntries,
 	metricGroups,
 	metrics,
+	quarterlyReviewItems,
+	quarterlyReviews,
 	syncRuns,
 	tasks,
 	users,
@@ -40,7 +42,9 @@ export const EXPORT_TABLES = {
 	linkRules,
 	goalTaskLinks,
 	weeklyReviews,
-	weeklyReviewItems
+	weeklyReviewItems,
+	quarterlyReviews,
+	quarterlyReviewItems
 } as const;
 
 /**
