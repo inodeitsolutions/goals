@@ -15,7 +15,12 @@ const schema = z.object({
 		.enum(['true', 'false', '1', '0'])
 		.default('true')
 		.transform((v) => v === 'true' || v === '1'),
-	LOG_LEVEL: z.string().default('info')
+	LOG_LEVEL: z.string().default('info'),
+	// Public URL (also read by server.js); used for links in calendar events.
+	ORIGIN: z.string().optional(),
+	// Google OAuth client for the calendar integration; without them it is not offered.
+	GOOGLE_CLIENT_ID: z.string().optional(),
+	GOOGLE_CLIENT_SECRET: z.string().optional()
 });
 
 export type Config = z.infer<typeof schema>;

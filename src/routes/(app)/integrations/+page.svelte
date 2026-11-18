@@ -37,6 +37,11 @@
 </script>
 
 <h1 class="page-title mb-4">{m.integrations_title()}</h1>
+{#if data.oauthResult === 'connected'}
+	<p class="mb-4 text-emerald-700 dark:text-emerald-400">{m.integration_oauth_connected()}</p>
+{:else if data.oauthResult === 'failed'}
+	<p class="error-text mb-4">{m.integration_oauth_failed()}</p>
+{/if}
 
 <div class="mb-6 grid gap-4">
 	{#each data.accounts as a (a.id)}
@@ -142,38 +147,66 @@
 						</span>
 					{/if}
 				</div>
-				<form method="POST" action="?/token" use:enhance class="flex flex-wrap items-center gap-2">
-					<input type="hidden" name="id" value={a.id} />
-					<input
-						class="input max-w-xs"
-						type="password"
-						name="token"
-						autocomplete="off"
-						placeholder={m.integration_token()}
-						required
-					/>
-					<button class="btn-ghost">{m.integration_token_replace()}</button>
-					{#if form && 'tokenFor' in form && form.tokenFor === a.id}
-						<span class="error-text">{m.integration_token_invalid()}</span>
-					{/if}
-				</form>
+				{#if a.module?.authType === 'oauth2'}
+					<a
+						class="btn-ghost self-start"
+						href={`/integrations/oauth/${encodeURIComponent(a.providerId)}/start?id=${a.id}`}
+						>{m.integration_oauth_reconnect()}</a
+					>
+				{:else}
+					<form
+						method="POST"
+						action="?/token"
+						use:enhance
+						class="flex flex-wrap items-center gap-2"
+					>
+						<input type="hidden" name="id" value={a.id} />
+						<input
+							class="input max-w-xs"
+							type="password"
+							name="token"
+							autocomplete="off"
+							placeholder={m.integration_token()}
+							required
+						/>
+						<button class="btn-ghost">{m.integration_token_replace()}</button>
+						{#if form && 'tokenFor' in form && form.tokenFor === a.id}
+							<span class="error-text">{m.integration_token_invalid()}</span>
+						{/if}
+					</form>
+				{/if}
 			{/if}
 		</section>
 	{/each}
 </div>
 
-{#if data.available.length}
+{#snippet providerFields()}
+	<div>
+		<label class="label" for="providerId">{m.integration_provider()}</label>
+		<select class="input" id="providerId" name="providerId" bind:value={selected}>
+			{#each data.available as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
+		</select>
+	</div>
+	<div class="sm:col-span-2">
+		<label class="label" for="ilabel">{m.integration_label()}</label>
+		<input class="input" id="ilabel" name="label" required value={selectedManifest?.name ?? ''} />
+	</div>
+{/snippet}
+
+{#if selectedManifest?.authType === 'oauth2'}
+	<!-- OAuth: a plain GET to the start route, which redirects to the provider's consent page. -->
+	<form
+		method="GET"
+		action={`/integrations/oauth/${encodeURIComponent(selectedManifest.id)}/start`}
+		class="card grid max-w-xl gap-3 sm:grid-cols-3"
+	>
+		{@render providerFields()}
+		<p class="muted sm:col-span-3">{tokenHelp(selectedManifest.id)}</p>
+		<div class="sm:col-span-3"><button class="btn">{m.integration_oauth_connect()}</button></div>
+	</form>
+{:else if data.available.length}
 	<form method="POST" action="?/add" use:enhance class="card grid max-w-xl gap-3 sm:grid-cols-3">
-		<div>
-			<label class="label" for="providerId">{m.integration_provider()}</label>
-			<select class="input" id="providerId" name="providerId" bind:value={selected}>
-				{#each data.available as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-			</select>
-		</div>
-		<div class="sm:col-span-2">
-			<label class="label" for="ilabel">{m.integration_label()}</label>
-			<input class="input" id="ilabel" name="label" required value={selectedManifest?.name ?? ''} />
-		</div>
+		{@render providerFields()}
 		{#if selectedManifest?.authType === 'api_token'}
 			<div class="sm:col-span-3">
 				<label class="label" for="token">{m.integration_token()}</label>

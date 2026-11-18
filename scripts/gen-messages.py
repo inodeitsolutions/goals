@@ -329,6 +329,11 @@ M = {
  'quarter_intention': ('Namera za sledeći kvartal', 'Intention for next quarter'),
  'quarter_prev_intention': ('Namera iz pregleda za {quarter}:', 'Intention from the {quarter} review:'),
  'quarter_notes_label': ('Opšta beleška o kvartalu (opciono)', 'Overall note about the quarter (optional)'),
+ 'integration_oauth_connect': ('Poveži nalog', 'Connect account'),
+ 'integration_oauth_reconnect': ('Poveži ponovo', 'Reconnect'),
+ 'integration_oauth_connected': ('Nalog je povezan; prva sinhronizacija je pokrenuta.', 'Account connected; the first sync has started.'),
+ 'integration_oauth_failed': ('Povezivanje nije uspelo. Pokušaj ponovo.', 'Connecting failed. Try again.'),
+ 'integration_token_help_google_calendar': ('Aplikacija u tvom Google nalogu pravi poseban kalendar „Ciljevi“ i u njega upisuje rokove faza aktivnih ciljeva. Ostale kalendare ne čita i ne menja.', 'The app creates its own "Goals" calendar in your Google account and writes the phase deadlines of active goals there. It does not read or change your other calendars.'),
 }
 CAT = {
  'body.weight': ('Težina', 'Weight'), 'body.fat_pct': ('Telesna mast', 'Body fat'),

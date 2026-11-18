@@ -26,14 +26,19 @@ import type { Actions, PageServerLoad } from './$types';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
 	const ctx = { userId: locals.user!.id };
 	const rows = await listIntegrations(ctx);
 	return {
-		// OAuth2 flows are not implemented yet; token and file based providers can be added.
+		// OAuth providers are offered only when the server has their client id/secret.
 		available: listModules()
-			.filter((m) => m.manifest.id !== LOCAL_PROVIDER_ID && m.manifest.auth.type !== 'oauth2')
+			.filter(
+				(m) =>
+					m.manifest.id !== LOCAL_PROVIDER_ID &&
+					(m.manifest.auth.type !== 'oauth2' || m.manifest.oauth?.configured())
+			)
 			.map(toPublicManifest),
+		oauthResult: url.searchParams.get('oauth'),
 		accounts: rows.map((r) => ({
 			id: r.id,
 			providerId: r.providerId,

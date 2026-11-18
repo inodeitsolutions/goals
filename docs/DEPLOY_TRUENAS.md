@@ -89,6 +89,29 @@ ROLLBACK=1 scripts/deploy-truenas.sh      # back to the previous image
 
 Migrations only move forward, so after a rollback past a schema change restore a backup taken before it.
 
+## 8. Google Calendar (optional)
+
+The app can write phase deadlines into a calendar it creates in your Google account (scope
+`calendar.app.created`: only calendars the app creates, never your other calendars). Google only sees
+your browser being redirected back, so this works behind Tailscale; the server only makes outbound calls.
+
+1. [Google Cloud Console](https://console.cloud.google.com/): create a project (e.g. "Goals").
+2. APIs & Services > Library: enable **Google Calendar API**.
+3. Google Auth Platform (OAuth consent screen): External, app name and your email. Under Data access add
+   the scope `https://www.googleapis.com/auth/calendar.app.created`. Under Audience add your Google
+   account as a test user, then **Publish app** (In production). In "Testing" Google expires the refresh
+   token after 7 days and you would have to reconnect every week. An unverified app shows a warning on the
+   consent screen; for your own account choose Advanced > continue.
+4. Clients > Create client > **Web application**. Authorized redirect URI:
+   `https://goals.<tailnet>.ts.net/integrations/oauth/google-calendar/callback` (your `ORIGIN` + that path;
+   for local development `http://localhost:5173/integrations/oauth/google-calendar/callback`).
+5. Put the client ID and secret in the app's environment (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`) and
+   redeploy.
+6. In the app: Integrations > Google Calendar > Connect account. The first sync creates the "Goals"
+   calendar and its events; later syncs (every 30 min, or "Sync now") update, mark done (✓) or remove them.
+
+Removing the integration in the app does not delete the calendar in Google; delete it there if you want.
+
 ## Troubleshooting
 
 - **403 "Cross-site POST form submissions are forbidden"**: `ORIGIN` differs from the URL in the browser

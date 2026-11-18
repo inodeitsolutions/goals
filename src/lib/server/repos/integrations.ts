@@ -136,3 +136,15 @@ export async function saveCredentials(
 		.set({ credentialsEnc, lastError: null, failureCount: 0, enabled: true })
 		.where(owned(ctx, integrations, eq(integrations.id, id)));
 }
+
+/** Replaces stored credentials without touching sync state (token refresh during a sync). */
+export async function updateCredentials(
+	ctx: UserContext,
+	id: string,
+	credentialsEnc: string
+): Promise<void> {
+	await db
+		.update(integrations)
+		.set({ credentialsEnc })
+		.where(owned(ctx, integrations, eq(integrations.id, id)));
+}

@@ -89,6 +89,10 @@ Two sources. The `garmin` integration uses the Garmin Connect Personal API (open
 
 CSV exports go through the `garmin-csv` integration (`integrations/garmin-csv/parse.ts`; format is detected from the header). Supported: weight/body composition, blood pressure (weekly min-max ranges, midpoint imported, range kept in the entry note), resting HR (weekly), VO2 max and Endurance Score (monthly). Imports are idempotent (unique metric+instant+integration). Real exports are git-ignored (`*-garmin.csv`); tests use synthetic files in the same layout. New report types need a new parser branch.
 
+## Google Calendar
+
+`integrations/google-calendar` (OAuth, scope `calendar.app.created`, client from `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`; hidden when unset). On connect it creates its own calendar; every sync (30 min / "Sync now") pushes phase deadlines of active goals as all-day, non-blocking events (`services/deadlines.ts` + pure `core/deadline-sync.ts`: create / update when title, date, done or link changed / delete; ids and versions in `external_refs`, `entity_type = 'deadline'`). Done phases get a ✓, archived goals' deadlines are removed, an event or calendar deleted in Google is re-created. Generic OAuth routes `/integrations/oauth/[provider]/start|callback` (state in a 10-minute httpOnly cookie, `lib/server/oauth.ts`); refreshed access tokens are stored via `ProviderContext.saveCredentials`. `GOOGLE_TOKEN_URL` / `GOOGLE_API_BASE` override for fake-server tests. Setup steps: `docs/DEPLOY_TRUENAS.md` section 8.
+
 ## Status
 
 Phases 1-4 done (incl. weekly review, PWA, auth hardening, export/delete, Docker + TrueNAS deploy). Phase 5 is proposals only. See `/Users/drmilosz/.claude/plans/` plan for phases 2-5 (sync engine + Todoist + CSV/Garmin import, task create/complete + timeline, weekly review + PWA + TrueNAS deploy).

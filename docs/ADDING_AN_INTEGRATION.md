@@ -33,6 +33,11 @@ export const myProvider: IntegrationModule = {
 - **Errors**: throw `ProviderAuthError` (stops retries until new credentials) or `ProviderRateLimitError(retryAfterSec)` (retry after that); anything else gets exponential backoff. Never put response bodies in error messages (they may contain user data).
 - **MetricProvider**: `fetchEntries(range)` for pull sources, and/or `parseUpload(file, opts)` for file imports. Entries carry a catalog key (see `core/metric-catalog.ts`) and a stable `externalId` so re-imports are idempotent.
 - **CalendarProvider**: `listEvents(range)`, optional `createEvent`.
+- **DeadlineProvider** (push): `upsertDeadline(existingId | null, event)` returns the event id (re-create when the old one is gone) and `deleteDeadline(id)` (already gone is fine). The core (`services/deadlines.ts`) decides what to create, update or delete from phase deadlines and remembers ids and versions in `external_refs` (`entity_type = 'deadline'`), so the provider only talks HTTP.
+
+### OAuth 2
+
+Set `auth: { type: 'oauth2' }` and `manifest.oauth`: `configured()` (false hides the provider, e.g. no client id in the environment), `authorizeUrl({ redirectUri, state })` and `exchangeCode({ code, redirectUri, timezone })` returning the credentials to store. The generic routes `/integrations/oauth/<id>/start` and `/callback` handle the state cookie, store the credentials encrypted and start the first sync; `?id=` on start reconnects an existing account. Refreshed tokens are saved through `ctx.saveCredentials`. See `google-calendar/`.
 
 Map external objects to the generic `Task` / `MetricEntryInput` shapes. Do not leak provider fields into the core.
 

@@ -106,6 +106,41 @@ export interface CalendarProvider {
 	createEvent?(event: Omit<CalendarEvent, 'externalId'>): Promise<CalendarEvent>;
 }
 
+/** A dated milestone the app writes out (today: a phase deadline). Keyed by the app's own id. */
+export interface DeadlineEvent {
+	key: string;
+	title: string;
+	/** All-day, `YYYY-MM-DD`. */
+	date: string;
+	done: boolean;
+	/** Optional link back into the app. */
+	url?: string;
+}
+
+/** Push side of a calendar: the core diffs and calls these; the provider only talks HTTP. */
+export interface DeadlineProvider {
+	/**
+	 * Creates the event (existingId null) or updates it, returning its external id. When the
+	 * existing event is gone at the provider, a new one is created and its id returned.
+	 */
+	upsertDeadline(existingId: string | null, event: DeadlineEvent): Promise<string>;
+	/** Removes an event; one that is already gone is not an error. */
+	deleteDeadline(externalId: string): Promise<void>;
+}
+
+/** OAuth 2 authorization-code flow, driven by the generic /integrations/oauth routes. */
+export interface OAuthSpec {
+	/** False when the server lacks the client id/secret; the provider is then not offered. */
+	configured(): boolean;
+	authorizeUrl(args: { redirectUri: string; state: string }): string;
+	/** Trades the code for the credentials to store (encrypted); may set up provider-side state. */
+	exchangeCode(args: {
+		code: string;
+		redirectUri: string;
+		timezone: string;
+	}): Promise<Record<string, string>>;
+}
+
 /** A way a goal (or phase) can be bound to this provider's objects. Defined by the provider. */
 export type RuleInput =
 	/** Pick one of the provider's synced containers (project, label, section...) */
@@ -139,6 +174,8 @@ export interface IntegrationManifest {
 	syncIntervalMin?: number;
 	/** True when the provider can parse uploaded files (shows "Upload" in the UI). */
 	supportsUpload?: boolean;
+	/** Required when `auth.type` is oauth2. */
+	oauth?: OAuthSpec;
 }
 
 export interface ProviderContext {
@@ -146,6 +183,8 @@ export interface ProviderContext {
 	/** Decrypted secret(s); null for `auth: none`. Never log or return to the client. */
 	credentials: Record<string, string> | null;
 	timezone: string;
+	/** Persists refreshed credentials (e.g. a new OAuth access token), encrypted. */
+	saveCredentials?(credentials: Record<string, string>): Promise<void>;
 }
 
 export interface ProviderInstance {
@@ -154,6 +193,7 @@ export interface ProviderInstance {
 	tasks?: TaskProvider;
 	metrics?: MetricProvider;
 	calendar?: CalendarProvider;
+	deadlines?: DeadlineProvider;
 }
 
 export interface IntegrationModule {

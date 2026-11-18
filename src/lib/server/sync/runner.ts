@@ -11,6 +11,7 @@ import {
 import * as messages from '#lib/paraglide/messages.js';
 import { catalogLabel } from '../../metric-labels';
 import { importEntries } from '../repos/metrics';
+import { pushDeadlines } from '../services/deadlines';
 import { rebuildLinks } from '../services/links';
 import { openProvider } from '../services/provider';
 import { backoffMs } from './backoff';
@@ -32,7 +33,7 @@ export const metricsFrom = (lastSyncAt: Date | null, now: Date): Date =>
 /**
  * Syncs one integration: lease -> provider.syncTasks(cursor) -> upsert tasks/containers via
  * external_refs -> soft-delete -> rebuild goal links, and/or pull metric entries since the last
- * sync (idempotent import) -> log. Shared by the scheduler and the
+ * sync (idempotent import), and/or push phase deadlines to a calendar -> log. Shared by the scheduler and the
  * manual "sync now" button. Failures schedule the next attempt (backoff / rate limit / auth).
  */
 export async function syncIntegration(
@@ -45,7 +46,8 @@ export async function syncIntegration(
 		const opened = await openProvider(ctx, integrationId);
 		const tasks = opened?.provider.tasks;
 		const pull = opened?.provider.metrics?.fetchEntries;
-		if (!opened || (!tasks && !pull)) {
+		const deadlines = opened?.provider.deadlines;
+		if (!opened || (!tasks && !pull && !deadlines)) {
 			// Nothing to sync (module gone or nothing pullable): stop the scheduler picking it up.
 			await setSyncState(ctx, integrationId, { nextSyncAt: null });
 			return 'unsupported';
@@ -81,6 +83,8 @@ export async function syncIntegration(
 			}));
 			stats = { ...stats, ...imported };
 		}
+
+		if (deadlines) stats = { ...stats, ...(await pushDeadlines(ctx, integration.id, deadlines)) };
 
 		const every = integration.syncIntervalMin * MIN;
 		await setSyncState(ctx, integration.id, {

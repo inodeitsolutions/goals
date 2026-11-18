@@ -27,6 +27,9 @@ services:
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set ENCRYPTION_KEY in .env}
       ORIGIN: ${ORIGIN:-http://localhost:3000}
       REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-false}
+      # Optional Google Calendar integration (OAuth client); leave empty to hide it.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       # Only set when serving over plain http (local testing). Real deployments use https.
       INSECURE_COOKIES: ${INSECURE_COOKIES:-}
     ports: ['${APP_PORT:-3000}:3000']

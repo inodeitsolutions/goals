@@ -59,6 +59,9 @@ services:
       REGISTRATION_ENABLED: 'true' # set to 'false' after you created your account
       RUN_MIGRATIONS: 'true'
       TZ: Europe/Belgrade
+      # Optional, for the Google Calendar integration (docs/DEPLOY_TRUENAS.md, section 8).
+      # GOOGLE_CLIENT_ID: CHANGE_ME.apps.googleusercontent.com
+      # GOOGLE_CLIENT_SECRET: CHANGE_ME
 
   backup:
     image: mariadb:11.4
