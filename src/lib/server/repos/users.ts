@@ -57,6 +57,21 @@ export async function updateUserSettings(
 	await db.update(users).set(patch).where(eq(users.id, ctx.userId));
 }
 
+/** Sets or clears (null) the place used for the weather forecast. */
+export async function setWeatherPlace(
+	ctx: { userId: string },
+	place: { label: string; lat: number; lon: number } | null
+): Promise<void> {
+	await db
+		.update(users)
+		.set({
+			weatherPlace: place?.label ?? null,
+			weatherLat: place ? place.lat.toFixed(2) : null,
+			weatherLon: place ? place.lon.toFixed(2) : null
+		})
+		.where(eq(users.id, ctx.userId));
+}
+
 export async function pingDb(): Promise<void> {
 	await db.execute(sql`SELECT 1`);
 }

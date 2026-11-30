@@ -1,7 +1,9 @@
 import { fail } from '@sveltejs/kit';
 import { buildToday } from '../../../lib/server/services/today';
 import { parseEstimate, parseHabitCheck, parseReschedule } from '../../../lib/server/task-form';
+import { counterActions } from '../../../lib/server/counter-form';
 import { setCheckin } from '../../../lib/server/repos/habits';
+import { getForecast } from '../../../lib/server/weather';
 import { dateIn } from '../../../lib/core/calendar';
 import {
 	completeTask,
@@ -10,10 +12,19 @@ import {
 } from '../../../lib/server/services/task-actions';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ locals }) =>
-	buildToday({ userId: locals.user!.id }, locals.user!);
+export const load: PageServerLoad = async ({ locals }) => {
+	const user = locals.user!;
+	const [today, weather] = await Promise.all([
+		buildToday({ userId: user.id }, user),
+		user.weatherLat !== null && user.weatherLon !== null
+			? getForecast({ lat: user.weatherLat, lon: user.weatherLon, timezone: user.timezone })
+			: null
+	]);
+	return { ...today, weather, weatherPlace: user.weatherPlace };
+};
 
 export const actions: Actions = {
+	...counterActions,
 	estimate: async ({ request, locals }) => {
 		const parsed = parseEstimate(await request.formData());
 		if (!parsed) return fail(400, { taskError: 'failed' as const });

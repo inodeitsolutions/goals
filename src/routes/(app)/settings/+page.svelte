@@ -111,6 +111,48 @@
 	</div>
 </div>
 
+<div class="card mt-4 flex max-w-md flex-col gap-3" id="weather">
+	<h3 class="font-medium">{m.weather_title()}</h3>
+	{#if data.user.weatherPlace}
+		<form method="POST" action="?/weatherClear" use:enhance class="flex items-center gap-3">
+			<span class="min-w-0 flex-1 text-sm">
+				{m.weather_current({ place: data.user.weatherPlace })}
+			</span>
+			<button class="btn-ghost shrink-0">{m.weather_remove()}</button>
+		</form>
+	{/if}
+	<form method="POST" action="?/weatherSearch" use:enhance class="flex items-end gap-2">
+		<div class="min-w-0 flex-1">
+			<label class="label" for="city">{m.weather_city()}</label>
+			<input class="input" id="city" name="city" minlength="2" maxlength="80" required />
+		</div>
+		<button class="btn-ghost">{m.weather_search()}</button>
+	</form>
+	{#if form && 'weatherError' in form}
+		<p class="error-text">
+			{form.weatherError === 'none' ? m.weather_none_found() : m.weather_search_failed()}
+		</p>
+	{/if}
+	{#if form && 'places' in form && form.places}
+		<div>
+			<div class="label">{m.weather_pick()}</div>
+			<ul class="flex flex-col gap-1">
+				{#each form.places as p (`${p.lat},${p.lon},${p.label}`)}
+					<li>
+						<form method="POST" action="?/weatherSet" use:enhance>
+							<input type="hidden" name="label" value={p.label} />
+							<input type="hidden" name="lat" value={p.lat} />
+							<input type="hidden" name="lon" value={p.lon} />
+							<button class="btn-ghost w-full justify-start text-left">{p.label}</button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+	<p class="muted text-xs">{m.weather_hint()}</p>
+</div>
+
 <h2 class="section-title mt-8 mb-3">{m.account_title()}</h2>
 
 <form method="POST" action="?/password" use:enhance class="card flex max-w-md flex-col gap-3">

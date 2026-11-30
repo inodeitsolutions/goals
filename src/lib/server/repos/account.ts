@@ -1,5 +1,6 @@
 import { db } from '../db';
 import {
+	dayCounters,
 	externalContainers,
 	externalRefs,
 	goalMetrics,
@@ -30,6 +31,7 @@ export const EXPORT_TABLES = {
 	goalPhases,
 	goalNotes,
 	habitCheckins,
+	dayCounters,
 	metricGroups,
 	metrics,
 	goalMetrics,
@@ -58,6 +60,9 @@ export async function exportUserData(ctx: UserContext) {
 			locale: users.locale,
 			timezone: users.timezone,
 			weekStart: users.weekStart,
+			weatherPlace: users.weatherPlace,
+			weatherLat: users.weatherLat,
+			weatherLon: users.weatherLon,
 			createdAt: users.createdAt
 		})
 		.from(users)

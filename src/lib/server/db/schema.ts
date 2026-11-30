@@ -30,6 +30,10 @@ export const users = mysqlTable('users', {
 	// Minutes per day available for tasks; null = not set (no capacity shown).
 	capacityWeekdayMin: smallint('capacity_weekday_min'),
 	capacityWeekendMin: smallint('capacity_weekend_min'),
+	// Place for the weather forecast: a label plus coordinates rounded to 0.01 degrees.
+	weatherPlace: varchar('weather_place', { length: 120 }),
+	weatherLat: decimal('weather_lat', { precision: 6, scale: 2 }),
+	weatherLon: decimal('weather_lon', { precision: 6, scale: 2 }),
 	createdAt: createdAt()
 });
 
@@ -366,4 +370,20 @@ export const quarterlyReviewItems = mysqlTable(
 		intention: text('intention')
 	},
 	(t) => [uniqueIndex('qreview_items_uq').on(t.reviewId, t.goalId)]
+);
+
+/** Day counters ("no alcohol"): days since `start_date`; a restart keeps the longest run. */
+export const dayCounters = mysqlTable(
+	'day_counters',
+	{
+		id: pk(),
+		userId: userId(),
+		title: varchar('title', { length: 120 }).notNull(),
+		/** First day of the current run. */
+		startDate: date('start_date', { mode: 'string' }).notNull(),
+		/** Longest finished run in days; the current run is compared when read. */
+		bestDays: int('best_days').notNull().default(0),
+		createdAt: createdAt()
+	},
+	(t) => [index('day_counters_user_idx').on(t.userId)]
 );

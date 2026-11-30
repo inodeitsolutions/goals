@@ -27,6 +27,10 @@ export type SessionUser = {
 	/** Minutes per day for tasks (weekday / Saturday+Sunday); null = not set. */
 	capacityWeekdayMin: number | null;
 	capacityWeekendMin: number | null;
+	/** Weather forecast place; coordinates are decimal strings. All null = not set. */
+	weatherPlace: string | null;
+	weatherLat: string | null;
+	weatherLon: string | null;
 };
 
 /** Returns the user for a valid token, sliding the expiry forward when it is half used. */
@@ -43,7 +47,10 @@ export async function validateSession(
 			timezone: users.timezone,
 			weekStart: users.weekStart,
 			capacityWeekdayMin: users.capacityWeekdayMin,
-			capacityWeekendMin: users.capacityWeekendMin
+			capacityWeekendMin: users.capacityWeekendMin,
+			weatherPlace: users.weatherPlace,
+			weatherLat: users.weatherLat,
+			weatherLon: users.weatherLon
 		})
 		.from(sessions)
 		.innerJoin(users, eq(users.id, sessions.userId))
@@ -65,7 +72,10 @@ export async function validateSession(
 		timezone: row.timezone,
 		weekStart: row.weekStart,
 		capacityWeekdayMin: row.capacityWeekdayMin,
-		capacityWeekendMin: row.capacityWeekendMin
+		capacityWeekendMin: row.capacityWeekendMin,
+		weatherPlace: row.weatherPlace,
+		weatherLat: row.weatherLat,
+		weatherLon: row.weatherLon
 	};
 	return { user, renewedUntil };
 }

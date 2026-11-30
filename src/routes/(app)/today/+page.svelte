@@ -5,6 +5,8 @@
 	import Icon from '../../../lib/components/Icon.svelte';
 	import RescheduleMenu from '../../../lib/components/RescheduleMenu.svelte';
 	import EstimateMenu from '../../../lib/components/EstimateMenu.svelte';
+	import DayCounters from '../../../lib/components/DayCounters.svelte';
+	import WeatherCard from '../../../lib/components/WeatherCard.svelte';
 	import { alertDot, alertText } from '../../../lib/alert-text';
 	import { fmtDayMonth, fmtDuration, fmtWeekday } from '../../../lib/format';
 	import { metricName } from '../../../lib/metric-labels';
@@ -50,11 +52,31 @@
 	const nothingToDo = $derived(data.reminders.length === 0 && data.alerts.length === 0);
 </script>
 
-<div class="mb-5">
-	<div class="muted first-letter:uppercase">
-		{fmtWeekday(data.today, 'long')}, {fmtDayMonth(data.today)}
+<div class="mb-5 flex items-end justify-between gap-3">
+	<div>
+		<div class="muted first-letter:uppercase">
+			{fmtWeekday(data.today, 'long')}, {fmtDayMonth(data.today)}
+		</div>
+		<h1 class="page-title">{m.nav_today()}</h1>
 	</div>
-	<h1 class="page-title">{m.nav_today()}</h1>
+	{#if data.weatherPlace === null}
+		<a class="link-quiet" href="/settings#weather">{m.weather_setup()}</a>
+	{/if}
+</div>
+
+<div class="mb-6 grid items-start gap-4 lg:grid-cols-5">
+	{#if data.weather}
+		<div class="lg:col-span-2">
+			<WeatherCard forecast={data.weather} place={data.weatherPlace} />
+		</div>
+	{/if}
+	<div class={data.weather ? 'lg:col-span-3' : 'lg:col-span-5'}>
+		<DayCounters
+			counters={data.counters}
+			today={data.today}
+			invalid={!!form && 'counterInvalid' in form}
+		/>
+	</div>
 </div>
 
 {#if data.focus.length}

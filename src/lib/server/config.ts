@@ -20,7 +20,10 @@ const schema = z.object({
 	ORIGIN: z.string().optional(),
 	// Google OAuth client for the calendar integration; without them it is not offered.
 	GOOGLE_CLIENT_ID: z.string().optional(),
-	GOOGLE_CLIENT_SECRET: z.string().optional()
+	GOOGLE_CLIENT_SECRET: z.string().optional(),
+	// Weather forecast and place search (Open-Meteo, no key); override for fake-server tests.
+	WEATHER_API_URL: z.string().default('https://api.open-meteo.com/v1/forecast'),
+	GEOCODING_API_URL: z.string().default('https://geocoding-api.open-meteo.com/v1/search')
 });
 
 export type Config = z.infer<typeof schema>;

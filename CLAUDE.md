@@ -79,6 +79,12 @@ Goal type `habit` ("3x a week"): `goals.weekly_target` (1-7) and one `habit_chec
 
 `/today` (`services/today.ts`): goal-linked tasks overdue and due today (priority first, complete button), this week's focus (from last week's review via `previousFocus`), goal alerts (without `tasks_overdue`, the tasks are listed) and in-app reminders from `core/reminders.ts` (review due, linked metric without an entry for 7+ days, integration with a rejected token or 3+ failed scheduled syncs). Reminders are in-app only by the user's choice: no push, no email. The mobile bottom bar is Dashboard, Today, Tasks, Quick entry, More (review moved under More).
 
+## Widgets (Today and dashboard)
+
+Day counters ("no alcohol"): `day_counters` (title, `start_date`, `best_days`), `repos/counters.ts`, pure `core/counters.ts` (days since start, ring toward the next milestone 7/14/30/60/90/180/365 then yearly). "Start over" restarts from today and keeps the longest run as the record; a start date may be in the future. `components/DayCounters.svelte` is on Today (always) and the dashboard (when counters exist); a page that shows it spreads `counterActions` (`server/counter-form.ts`) into its actions.
+
+Weather on Today: the user picks a city in Settings (`users.weather_place` / `weather_lat` / `weather_lon`, coordinates rounded to 0.01 degrees). `server/weather.ts` calls Open-Meteo (no key; `WEATHER_API_URL` / `GEOCODING_API_URL` override for tests), caches a forecast 30 min per place in memory, reuses it up to 6 h when a refresh fails and never throws (no forecast = no card). Only the rounded coordinates and the time zone are sent. `core/weather.ts` maps WMO codes to the conditions drawn by `WeatherIcon.svelte` / `WeatherCard.svelte`.
+
 ## Task board
 
 `/tasks` (all active goals, optional `?goal=`) and the "Board" switch on a goal page share `components/TaskBoard.svelte`: kanban by weekday (+ Overdue and No date columns) and week/month calendar. Moving a task: `components/RescheduleMenu.svelte` (today / tomorrow / next week / no date / picked date) on the board, the goal list and Today, plus HTML5 drag & drop of cards onto kanban and week-calendar days or "No date" (desktop; touch uses the menu). All date logic is date-only strings in `core/calendar.ts` (UTC arithmetic, tested); "today" and completion days are resolved in the user's zone on the server (`services/board.ts`). Cards have a complete button when the source supports it.

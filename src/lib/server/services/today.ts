@@ -7,6 +7,7 @@ import { listIntegrations } from '../repos/integrations';
 import { getReview, previousFocus } from '../repos/reviews';
 import type { UserContext } from '../repos/scope';
 import { buildBoardTasks } from './board';
+import { counterViews } from './counters';
 import { summarizeGoal } from './goal-summary';
 
 /**
@@ -27,11 +28,12 @@ export async function buildToday(
 	const today = dateIn(user.timezone, now);
 	const goals = await listGoals(ctx);
 	const opts = { timezone: user.timezone, weekStart, now };
-	const [summaries, tasks, integrations, lastReview] = await Promise.all([
+	const [summaries, tasks, integrations, lastReview, counters] = await Promise.all([
 		Promise.all(goals.map((g) => summarizeGoal(ctx, g, opts))),
 		buildBoardTasks(ctx, { timezone: user.timezone, now }),
 		listIntegrations(ctx),
-		getReview(ctx, previousWeekStart(today, weekStart))
+		getReview(ctx, previousWeekStart(today, weekStart)),
+		counterViews(ctx, today)
 	]);
 
 	// The review of last week sets the focus for this one.
@@ -64,6 +66,7 @@ export async function buildToday(
 		todayLoad: loadOf(dueToday, capacityOf(today, capacity)),
 		doneToday: tasks.filter((t) => t.status === 'completed' && t.completedDate === today).length,
 		focus,
+		counters,
 		habits: summaries.flatMap((s) =>
 			s.habit
 				? [

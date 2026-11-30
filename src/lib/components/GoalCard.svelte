@@ -37,7 +37,7 @@
 	const pct = $derived(s.progress === null ? null : Math.round(s.progress * 100));
 </script>
 
-<a href={`/goals/${s.goal.id}`} class="card card-link flex flex-col gap-3">
+<a href={`/goals/${s.goal.id}`} class="card card-link flex flex-1 flex-col gap-3">
 	<div class="flex items-start justify-between gap-2">
 		<div class="min-w-0">
 			<div

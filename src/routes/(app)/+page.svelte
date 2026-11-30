@@ -3,10 +3,12 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import Icon from '../../lib/components/Icon.svelte';
 	import GoalCard from '../../lib/components/GoalCard.svelte';
+	import DayCounters from '../../lib/components/DayCounters.svelte';
+	import { fmtDayMonth, fmtWeekday } from '../../lib/format';
 	import { alertDot, alertText } from '../../lib/alert-text';
 	import type { PageProps } from './$types';
 
-	let { data }: PageProps = $props();
+	let { data, form }: PageProps = $props();
 
 	// Goals grouped by life area in dashboard order; ungrouped goals come last under "Other".
 	const groups = $derived.by(() => {
@@ -21,9 +23,21 @@
 	const dot = alertDot;
 </script>
 
-<div class="mb-5 flex items-center justify-between gap-2">
-	<h1 class="page-title">{m.dashboard_title()}</h1>
-	<a class="btn" href="/goals/new"><Icon name="plus" class="size-4" />{m.goal_new()}</a>
+<div class="mb-5 flex items-end justify-between gap-2">
+	<div>
+		<div class="muted first-letter:uppercase">
+			{fmtWeekday(data.today, 'long')}, {fmtDayMonth(data.today)}
+		</div>
+		<h1 class="page-title">{m.dashboard_title()}</h1>
+	</div>
+	<div class="flex items-center gap-4">
+		{#if data.cards.length > 1}
+			<button type="button" class="link-quiet" onclick={() => (reorder = !reorder)}>
+				{reorder ? m.reorder_done() : m.reorder()}
+			</button>
+		{/if}
+		<a class="btn" href="/goals/new"><Icon name="plus" class="size-4" />{m.goal_new()}</a>
+	</div>
 </div>
 
 {#if data.reviewDue}
@@ -58,6 +72,16 @@
 	</section>
 {/if}
 
+{#if data.counters.length}
+	<div class="mb-6">
+		<DayCounters
+			counters={data.counters}
+			today={data.today}
+			invalid={!!form && 'counterInvalid' in form}
+		/>
+	</div>
+{/if}
+
 {#if data.cards.length === 0}
 	<div class="card flex flex-col items-center gap-3 py-12 text-center">
 		<img src="/icon.svg" alt="" class="size-12 rounded-xl opacity-80" />
@@ -65,16 +89,14 @@
 		<a class="btn" href="/goals/new"><Icon name="plus" class="size-4" />{m.goal_new()}</a>
 	</div>
 {:else}
-	{#if data.cards.length > 1}
-		<div class="mb-3 flex justify-end">
-			<button type="button" class="link-quiet" onclick={() => (reorder = !reorder)}>
-				{reorder ? m.reorder_done() : m.reorder()}
-			</button>
-		</div>
-	{/if}
 	{#each groups as [area, cards] (area)}
 		<section class="mb-6">
-			{#if grouped}<h2 class="section-title mb-2">{area ?? m.area_other()}</h2>{/if}
+			{#if grouped}
+				<h2 class="section-title mb-2 flex items-center gap-2">
+					{area ?? m.area_other()}
+					<span class="badge badge-idle">{cards.length}</span>
+				</h2>
+			{/if}
 			<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 				{#each cards as s, i (s.goal.id)}
 					<div class="flex flex-col gap-1">

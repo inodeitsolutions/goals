@@ -1,2288 +1,2015 @@
 {
-  "version": "5",
-  "dialect": "mysql",
-  "id": "04f8d572-5bb8-4bd4-998f-a9d7cefd5ce7",
-  "prevId": "261e35f5-1728-47c6-98cd-874655786fc1",
-  "tables": {
-    "external_containers": {
-      "name": "external_containers",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "integration_id": {
-          "name": "integration_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "external_id": {
-          "name": "external_id",
-          "type": "varchar(191)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "kind": {
-          "name": "kind",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "parent_external_id": {
-          "name": "parent_external_id",
-          "type": "varchar(191)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "containers_uq": {
-          "name": "containers_uq",
-          "columns": [
-            "integration_id",
-            "kind",
-            "external_id"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "external_containers_user_id_users_id_fk": {
-          "name": "external_containers_user_id_users_id_fk",
-          "tableFrom": "external_containers",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "external_containers_integration_id_integrations_id_fk": {
-          "name": "external_containers_integration_id_integrations_id_fk",
-          "tableFrom": "external_containers",
-          "tableTo": "integrations",
-          "columnsFrom": [
-            "integration_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "external_containers_id": {
-          "name": "external_containers_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "external_refs": {
-      "name": "external_refs",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "integration_id": {
-          "name": "integration_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "entity_type": {
-          "name": "entity_type",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "external_id": {
-          "name": "external_id",
-          "type": "varchar(191)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "internal_id": {
-          "name": "internal_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "external_version": {
-          "name": "external_version",
-          "type": "varchar(191)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "external_refs_uq": {
-          "name": "external_refs_uq",
-          "columns": [
-            "integration_id",
-            "entity_type",
-            "external_id"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "external_refs_user_id_users_id_fk": {
-          "name": "external_refs_user_id_users_id_fk",
-          "tableFrom": "external_refs",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "external_refs_integration_id_integrations_id_fk": {
-          "name": "external_refs_integration_id_integrations_id_fk",
-          "tableFrom": "external_refs",
-          "tableTo": "integrations",
-          "columnsFrom": [
-            "integration_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "external_refs_id": {
-          "name": "external_refs_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "goal_metrics": {
-      "name": "goal_metrics",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "metric_id": {
-          "name": "metric_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "start_value": {
-          "name": "start_value",
-          "type": "decimal(14,4)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "target_value": {
-          "name": "target_value",
-          "type": "decimal(14,4)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "direction": {
-          "name": "direction",
-          "type": "varchar(4)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "target_date": {
-          "name": "target_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "goal_metrics_uq": {
-          "name": "goal_metrics_uq",
-          "columns": [
-            "goal_id",
-            "metric_id"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "goal_metrics_user_id_users_id_fk": {
-          "name": "goal_metrics_user_id_users_id_fk",
-          "tableFrom": "goal_metrics",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "goal_metrics_goal_id_goals_id_fk": {
-          "name": "goal_metrics_goal_id_goals_id_fk",
-          "tableFrom": "goal_metrics",
-          "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "goal_metrics_metric_id_metrics_id_fk": {
-          "name": "goal_metrics_metric_id_metrics_id_fk",
-          "tableFrom": "goal_metrics",
-          "tableTo": "metrics",
-          "columnsFrom": [
-            "metric_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "goal_metrics_id": {
-          "name": "goal_metrics_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "goal_notes": {
-      "name": "goal_notes",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "body": {
-          "name": "body",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "notes_goal_idx": {
-          "name": "notes_goal_idx",
-          "columns": [
-            "goal_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "goal_notes_user_id_users_id_fk": {
-          "name": "goal_notes_user_id_users_id_fk",
-          "tableFrom": "goal_notes",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "goal_notes_goal_id_goals_id_fk": {
-          "name": "goal_notes_goal_id_goals_id_fk",
-          "tableFrom": "goal_notes",
-          "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "goal_notes_id": {
-          "name": "goal_notes_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "goal_phases": {
-      "name": "goal_phases",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "title": {
-          "name": "title",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "start_date": {
-          "name": "start_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "due_date": {
-          "name": "due_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "completed_at": {
-          "name": "completed_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "sort_order": {
-          "name": "sort_order",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        }
-      },
-      "indexes": {
-        "phases_goal_idx": {
-          "name": "phases_goal_idx",
-          "columns": [
-            "goal_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "goal_phases_user_id_users_id_fk": {
-          "name": "goal_phases_user_id_users_id_fk",
-          "tableFrom": "goal_phases",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "goal_phases_goal_id_goals_id_fk": {
-          "name": "goal_phases_goal_id_goals_id_fk",
-          "tableFrom": "goal_phases",
-          "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "goal_phases_id": {
-          "name": "goal_phases_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "goal_task_links": {
-      "name": "goal_task_links",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "phase_id": {
-          "name": "phase_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "task_id": {
-          "name": "task_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "via_rule_id": {
-          "name": "via_rule_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "gtl_goal_idx": {
-          "name": "gtl_goal_idx",
-          "columns": [
-            "goal_id"
-          ],
-          "isUnique": false
-        },
-        "gtl_task_idx": {
-          "name": "gtl_task_idx",
-          "columns": [
-            "task_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "goal_task_links_user_id_users_id_fk": {
-          "name": "goal_task_links_user_id_users_id_fk",
-          "tableFrom": "goal_task_links",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "goal_task_links_goal_id_goals_id_fk": {
-          "name": "goal_task_links_goal_id_goals_id_fk",
-          "tableFrom": "goal_task_links",
-          "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "goal_task_links_phase_id_goal_phases_id_fk": {
-          "name": "goal_task_links_phase_id_goal_phases_id_fk",
-          "tableFrom": "goal_task_links",
-          "tableTo": "goal_phases",
-          "columnsFrom": [
-            "phase_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "goal_task_links_task_id_tasks_id_fk": {
-          "name": "goal_task_links_task_id_tasks_id_fk",
-          "tableFrom": "goal_task_links",
-          "tableTo": "tasks",
-          "columnsFrom": [
-            "task_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "goal_task_links_id": {
-          "name": "goal_task_links_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "goals": {
-      "name": "goals",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "type": {
-          "name": "type",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'active'"
-        },
-        "title": {
-          "name": "title",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "why": {
-          "name": "why",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "area": {
-          "name": "area",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "start_date": {
-          "name": "start_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "target_date": {
-          "name": "target_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "inactivity_days": {
-          "name": "inactivity_days",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 7
-        },
-        "weekly_target": {
-          "name": "weekly_target",
-          "type": "tinyint",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "completed_at": {
-          "name": "completed_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "sort_order": {
-          "name": "sort_order",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "goals_user_status_idx": {
-          "name": "goals_user_status_idx",
-          "columns": [
-            "user_id",
-            "status"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "goals_user_id_users_id_fk": {
-          "name": "goals_user_id_users_id_fk",
-          "tableFrom": "goals",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "goals_id": {
-          "name": "goals_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "habit_checkins": {
-      "name": "habit_checkins",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "habit_checkins_uq": {
-          "name": "habit_checkins_uq",
-          "columns": [
-            "goal_id",
-            "day"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "habit_checkins_user_id_users_id_fk": {
-          "name": "habit_checkins_user_id_users_id_fk",
-          "tableFrom": "habit_checkins",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "habit_checkins_goal_id_goals_id_fk": {
-          "name": "habit_checkins_goal_id_goals_id_fk",
-          "tableFrom": "habit_checkins",
-          "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "habit_checkins_id": {
-          "name": "habit_checkins_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "integrations": {
-      "name": "integrations",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "provider_id": {
-          "name": "provider_id",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "label": {
-          "name": "label",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "auth_type": {
-          "name": "auth_type",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "config": {
-          "name": "config",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "credentials_enc": {
-          "name": "credentials_enc",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "enabled": {
-          "name": "enabled",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
-        "sync_interval_min": {
-          "name": "sync_interval_min",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 15
-        },
-        "sync_cursor": {
-          "name": "sync_cursor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "next_sync_at": {
-          "name": "next_sync_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "lease_until": {
-          "name": "lease_until",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "failure_count": {
-          "name": "failure_count",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
-        },
-        "last_sync_at": {
-          "name": "last_sync_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "last_error": {
-          "name": "last_error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "integrations_user_idx": {
-          "name": "integrations_user_idx",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": false
-        },
-        "integrations_due_idx": {
-          "name": "integrations_due_idx",
-          "columns": [
-            "next_sync_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "integrations_user_id_users_id_fk": {
-          "name": "integrations_user_id_users_id_fk",
-          "tableFrom": "integrations",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "integrations_id": {
-          "name": "integrations_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "link_rules": {
-      "name": "link_rules",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "phase_id": {
-          "name": "phase_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "integration_id": {
-          "name": "integration_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "rule_type": {
-          "name": "rule_type",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "params": {
-          "name": "params",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "link_rules_goal_idx": {
-          "name": "link_rules_goal_idx",
-          "columns": [
-            "goal_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "link_rules_user_id_users_id_fk": {
-          "name": "link_rules_user_id_users_id_fk",
-          "tableFrom": "link_rules",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "link_rules_goal_id_goals_id_fk": {
-          "name": "link_rules_goal_id_goals_id_fk",
-          "tableFrom": "link_rules",
-          "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "link_rules_phase_id_goal_phases_id_fk": {
-          "name": "link_rules_phase_id_goal_phases_id_fk",
-          "tableFrom": "link_rules",
-          "tableTo": "goal_phases",
-          "columnsFrom": [
-            "phase_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "link_rules_integration_id_integrations_id_fk": {
-          "name": "link_rules_integration_id_integrations_id_fk",
-          "tableFrom": "link_rules",
-          "tableTo": "integrations",
-          "columnsFrom": [
-            "integration_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "link_rules_id": {
-          "name": "link_rules_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "metric_entries": {
-      "name": "metric_entries",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "metric_id": {
-          "name": "metric_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "integration_id": {
-          "name": "integration_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "measured_at": {
-          "name": "measured_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "value": {
-          "name": "value",
-          "type": "decimal(14,4)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "entries_dedupe_uq": {
-          "name": "entries_dedupe_uq",
-          "columns": [
-            "metric_id",
-            "measured_at",
-            "integration_id"
-          ],
-          "isUnique": true
-        },
-        "entries_metric_time_idx": {
-          "name": "entries_metric_time_idx",
-          "columns": [
-            "metric_id",
-            "measured_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "metric_entries_user_id_users_id_fk": {
-          "name": "metric_entries_user_id_users_id_fk",
-          "tableFrom": "metric_entries",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "metric_entries_metric_id_metrics_id_fk": {
-          "name": "metric_entries_metric_id_metrics_id_fk",
-          "tableFrom": "metric_entries",
-          "tableTo": "metrics",
-          "columnsFrom": [
-            "metric_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "metric_entries_integration_id_integrations_id_fk": {
-          "name": "metric_entries_integration_id_integrations_id_fk",
-          "tableFrom": "metric_entries",
-          "tableTo": "integrations",
-          "columnsFrom": [
-            "integration_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "metric_entries_id": {
-          "name": "metric_entries_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "metric_groups": {
-      "name": "metric_groups",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "catalog_group": {
-          "name": "catalog_group",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "metric_groups_user_id_users_id_fk": {
-          "name": "metric_groups_user_id_users_id_fk",
-          "tableFrom": "metric_groups",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "metric_groups_id": {
-          "name": "metric_groups_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "metrics": {
-      "name": "metrics",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "catalog_key": {
-          "name": "catalog_key",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "name": {
-          "name": "name",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "unit": {
-          "name": "unit",
-          "type": "varchar(32)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "''"
-        },
-        "decimals": {
-          "name": "decimals",
-          "type": "tinyint",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 1
-        },
-        "kind": {
-          "name": "kind",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'point'"
-        },
-        "group_id": {
-          "name": "group_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "is_sensitive": {
-          "name": "is_sensitive",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "metrics_user_catalog_uq": {
-          "name": "metrics_user_catalog_uq",
-          "columns": [
-            "user_id",
-            "catalog_key"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "metrics_user_id_users_id_fk": {
-          "name": "metrics_user_id_users_id_fk",
-          "tableFrom": "metrics",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "metrics_group_id_metric_groups_id_fk": {
-          "name": "metrics_group_id_metric_groups_id_fk",
-          "tableFrom": "metrics",
-          "tableTo": "metric_groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "metrics_id": {
-          "name": "metrics_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "quarterly_review_items": {
-      "name": "quarterly_review_items",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "review_id": {
-          "name": "review_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "snapshot": {
-          "name": "snapshot",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "intention": {
-          "name": "intention",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "qreview_items_uq": {
-          "name": "qreview_items_uq",
-          "columns": [
-            "review_id",
-            "goal_id"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "quarterly_review_items_user_id_users_id_fk": {
-          "name": "quarterly_review_items_user_id_users_id_fk",
-          "tableFrom": "quarterly_review_items",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "quarterly_review_items_review_id_quarterly_reviews_id_fk": {
-          "name": "quarterly_review_items_review_id_quarterly_reviews_id_fk",
-          "tableFrom": "quarterly_review_items",
-          "tableTo": "quarterly_reviews",
-          "columnsFrom": [
-            "review_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "quarterly_review_items_goal_id_goals_id_fk": {
-          "name": "quarterly_review_items_goal_id_goals_id_fk",
-          "tableFrom": "quarterly_review_items",
-          "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "quarterly_review_items_id": {
-          "name": "quarterly_review_items_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "quarterly_reviews": {
-      "name": "quarterly_reviews",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "quarter_start": {
-          "name": "quarter_start",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "completed_at": {
-          "name": "completed_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "qreviews_user_quarter_uq": {
-          "name": "qreviews_user_quarter_uq",
-          "columns": [
-            "user_id",
-            "quarter_start"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "quarterly_reviews_user_id_users_id_fk": {
-          "name": "quarterly_reviews_user_id_users_id_fk",
-          "tableFrom": "quarterly_reviews",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "quarterly_reviews_id": {
-          "name": "quarterly_reviews_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "sessions": {
-      "name": "sessions",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "sessions_user_idx": {
-          "name": "sessions_user_idx",
-          "columns": [
-            "user_id"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "sessions_user_id_users_id_fk": {
-          "name": "sessions_user_id_users_id_fk",
-          "tableFrom": "sessions",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "sessions_id": {
-          "name": "sessions_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "sync_runs": {
-      "name": "sync_runs",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "integration_id": {
-          "name": "integration_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "finished_at": {
-          "name": "finished_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "stats": {
-          "name": "stats",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "sync_runs_integration_idx": {
-          "name": "sync_runs_integration_idx",
-          "columns": [
-            "integration_id",
-            "started_at"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "sync_runs_user_id_users_id_fk": {
-          "name": "sync_runs_user_id_users_id_fk",
-          "tableFrom": "sync_runs",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "sync_runs_integration_id_integrations_id_fk": {
-          "name": "sync_runs_integration_id_integrations_id_fk",
-          "tableFrom": "sync_runs",
-          "tableTo": "integrations",
-          "columnsFrom": [
-            "integration_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "sync_runs_id": {
-          "name": "sync_runs_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "tasks": {
-      "name": "tasks",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "integration_id": {
-          "name": "integration_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "title": {
-          "name": "title",
-          "type": "varchar(1024)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "status": {
-          "name": "status",
-          "type": "varchar(16)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'open'"
-        },
-        "due_date": {
-          "name": "due_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "priority": {
-          "name": "priority",
-          "type": "tinyint",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 1
-        },
-        "duration_min": {
-          "name": "duration_min",
-          "type": "int",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "container_ids": {
-          "name": "container_ids",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "tags": {
-          "name": "tags",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "url": {
-          "name": "url",
-          "type": "varchar(1024)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "completed_at": {
-          "name": "completed_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "tasks_user_status_idx": {
-          "name": "tasks_user_status_idx",
-          "columns": [
-            "user_id",
-            "status"
-          ],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "tasks_user_id_users_id_fk": {
-          "name": "tasks_user_id_users_id_fk",
-          "tableFrom": "tasks",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "tasks_integration_id_integrations_id_fk": {
-          "name": "tasks_integration_id_integrations_id_fk",
-          "tableFrom": "tasks",
-          "tableTo": "integrations",
-          "columnsFrom": [
-            "integration_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "tasks_id": {
-          "name": "tasks_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "users": {
-      "name": "users",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "email": {
-          "name": "email",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "password_hash": {
-          "name": "password_hash",
-          "type": "varchar(255)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "locale": {
-          "name": "locale",
-          "type": "varchar(10)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'sr-latn'"
-        },
-        "timezone": {
-          "name": "timezone",
-          "type": "varchar(64)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'Europe/Belgrade'"
-        },
-        "week_start": {
-          "name": "week_start",
-          "type": "tinyint",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 1
-        },
-        "capacity_weekday_min": {
-          "name": "capacity_weekday_min",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "capacity_weekend_min": {
-          "name": "capacity_weekend_min",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "users_id": {
-          "name": "users_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "users_email_unique": {
-          "name": "users_email_unique",
-          "columns": [
-            "email"
-          ]
-        }
-      },
-      "checkConstraint": {}
-    },
-    "weekly_review_items": {
-      "name": "weekly_review_items",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "review_id": {
-          "name": "review_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "snapshot": {
-          "name": "snapshot",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "focus": {
-          "name": "focus",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "review_items_uq": {
-          "name": "review_items_uq",
-          "columns": [
-            "review_id",
-            "goal_id"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "weekly_review_items_user_id_users_id_fk": {
-          "name": "weekly_review_items_user_id_users_id_fk",
-          "tableFrom": "weekly_review_items",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "weekly_review_items_review_id_weekly_reviews_id_fk": {
-          "name": "weekly_review_items_review_id_weekly_reviews_id_fk",
-          "tableFrom": "weekly_review_items",
-          "tableTo": "weekly_reviews",
-          "columnsFrom": [
-            "review_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "weekly_review_items_goal_id_goals_id_fk": {
-          "name": "weekly_review_items_goal_id_goals_id_fk",
-          "tableFrom": "weekly_review_items",
-          "tableTo": "goals",
-          "columnsFrom": [
-            "goal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "weekly_review_items_id": {
-          "name": "weekly_review_items_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    },
-    "weekly_reviews": {
-      "name": "weekly_reviews",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "char(26)",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "week_start": {
-          "name": "week_start",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "completed_at": {
-          "name": "completed_at",
-          "type": "datetime(3)",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "reviews_user_week_uq": {
-          "name": "reviews_user_week_uq",
-          "columns": [
-            "user_id",
-            "week_start"
-          ],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "weekly_reviews_user_id_users_id_fk": {
-          "name": "weekly_reviews_user_id_users_id_fk",
-          "tableFrom": "weekly_reviews",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "weekly_reviews_id": {
-          "name": "weekly_reviews_id",
-          "columns": [
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "checkConstraint": {}
-    }
-  },
-  "views": {},
-  "_meta": {
-    "schemas": {},
-    "tables": {},
-    "columns": {}
-  },
-  "internal": {
-    "tables": {},
-    "indexes": {}
-  }
+	"version": "5",
+	"dialect": "mysql",
+	"id": "04f8d572-5bb8-4bd4-998f-a9d7cefd5ce7",
+	"prevId": "261e35f5-1728-47c6-98cd-874655786fc1",
+	"tables": {
+		"external_containers": {
+			"name": "external_containers",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"integration_id": {
+					"name": "integration_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"external_id": {
+					"name": "external_id",
+					"type": "varchar(191)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"kind": {
+					"name": "kind",
+					"type": "varchar(32)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar(255)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"parent_external_id": {
+					"name": "parent_external_id",
+					"type": "varchar(191)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"containers_uq": {
+					"name": "containers_uq",
+					"columns": ["integration_id", "kind", "external_id"],
+					"isUnique": true
+				}
+			},
+			"foreignKeys": {
+				"external_containers_user_id_users_id_fk": {
+					"name": "external_containers_user_id_users_id_fk",
+					"tableFrom": "external_containers",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"external_containers_integration_id_integrations_id_fk": {
+					"name": "external_containers_integration_id_integrations_id_fk",
+					"tableFrom": "external_containers",
+					"tableTo": "integrations",
+					"columnsFrom": ["integration_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"external_containers_id": {
+					"name": "external_containers_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"external_refs": {
+			"name": "external_refs",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"integration_id": {
+					"name": "integration_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"entity_type": {
+					"name": "entity_type",
+					"type": "varchar(32)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"external_id": {
+					"name": "external_id",
+					"type": "varchar(191)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"internal_id": {
+					"name": "internal_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"external_version": {
+					"name": "external_version",
+					"type": "varchar(191)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"external_refs_uq": {
+					"name": "external_refs_uq",
+					"columns": ["integration_id", "entity_type", "external_id"],
+					"isUnique": true
+				}
+			},
+			"foreignKeys": {
+				"external_refs_user_id_users_id_fk": {
+					"name": "external_refs_user_id_users_id_fk",
+					"tableFrom": "external_refs",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"external_refs_integration_id_integrations_id_fk": {
+					"name": "external_refs_integration_id_integrations_id_fk",
+					"tableFrom": "external_refs",
+					"tableTo": "integrations",
+					"columnsFrom": ["integration_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"external_refs_id": {
+					"name": "external_refs_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"goal_metrics": {
+			"name": "goal_metrics",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"goal_id": {
+					"name": "goal_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"metric_id": {
+					"name": "metric_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"start_value": {
+					"name": "start_value",
+					"type": "decimal(14,4)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"target_value": {
+					"name": "target_value",
+					"type": "decimal(14,4)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"direction": {
+					"name": "direction",
+					"type": "varchar(4)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"target_date": {
+					"name": "target_date",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"goal_metrics_uq": {
+					"name": "goal_metrics_uq",
+					"columns": ["goal_id", "metric_id"],
+					"isUnique": true
+				}
+			},
+			"foreignKeys": {
+				"goal_metrics_user_id_users_id_fk": {
+					"name": "goal_metrics_user_id_users_id_fk",
+					"tableFrom": "goal_metrics",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"goal_metrics_goal_id_goals_id_fk": {
+					"name": "goal_metrics_goal_id_goals_id_fk",
+					"tableFrom": "goal_metrics",
+					"tableTo": "goals",
+					"columnsFrom": ["goal_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"goal_metrics_metric_id_metrics_id_fk": {
+					"name": "goal_metrics_metric_id_metrics_id_fk",
+					"tableFrom": "goal_metrics",
+					"tableTo": "metrics",
+					"columnsFrom": ["metric_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"goal_metrics_id": {
+					"name": "goal_metrics_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"goal_notes": {
+			"name": "goal_notes",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"goal_id": {
+					"name": "goal_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"body": {
+					"name": "body",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"notes_goal_idx": {
+					"name": "notes_goal_idx",
+					"columns": ["goal_id"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"goal_notes_user_id_users_id_fk": {
+					"name": "goal_notes_user_id_users_id_fk",
+					"tableFrom": "goal_notes",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"goal_notes_goal_id_goals_id_fk": {
+					"name": "goal_notes_goal_id_goals_id_fk",
+					"tableFrom": "goal_notes",
+					"tableTo": "goals",
+					"columnsFrom": ["goal_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"goal_notes_id": {
+					"name": "goal_notes_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"goal_phases": {
+			"name": "goal_phases",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"goal_id": {
+					"name": "goal_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"title": {
+					"name": "title",
+					"type": "varchar(255)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"start_date": {
+					"name": "start_date",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"due_date": {
+					"name": "due_date",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"completed_at": {
+					"name": "completed_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"sort_order": {
+					"name": "sort_order",
+					"type": "int",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": 0
+				}
+			},
+			"indexes": {
+				"phases_goal_idx": {
+					"name": "phases_goal_idx",
+					"columns": ["goal_id"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"goal_phases_user_id_users_id_fk": {
+					"name": "goal_phases_user_id_users_id_fk",
+					"tableFrom": "goal_phases",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"goal_phases_goal_id_goals_id_fk": {
+					"name": "goal_phases_goal_id_goals_id_fk",
+					"tableFrom": "goal_phases",
+					"tableTo": "goals",
+					"columnsFrom": ["goal_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"goal_phases_id": {
+					"name": "goal_phases_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"goal_task_links": {
+			"name": "goal_task_links",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"goal_id": {
+					"name": "goal_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"phase_id": {
+					"name": "phase_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"task_id": {
+					"name": "task_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"via_rule_id": {
+					"name": "via_rule_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"gtl_goal_idx": {
+					"name": "gtl_goal_idx",
+					"columns": ["goal_id"],
+					"isUnique": false
+				},
+				"gtl_task_idx": {
+					"name": "gtl_task_idx",
+					"columns": ["task_id"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"goal_task_links_user_id_users_id_fk": {
+					"name": "goal_task_links_user_id_users_id_fk",
+					"tableFrom": "goal_task_links",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"goal_task_links_goal_id_goals_id_fk": {
+					"name": "goal_task_links_goal_id_goals_id_fk",
+					"tableFrom": "goal_task_links",
+					"tableTo": "goals",
+					"columnsFrom": ["goal_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"goal_task_links_phase_id_goal_phases_id_fk": {
+					"name": "goal_task_links_phase_id_goal_phases_id_fk",
+					"tableFrom": "goal_task_links",
+					"tableTo": "goal_phases",
+					"columnsFrom": ["phase_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"goal_task_links_task_id_tasks_id_fk": {
+					"name": "goal_task_links_task_id_tasks_id_fk",
+					"tableFrom": "goal_task_links",
+					"tableTo": "tasks",
+					"columnsFrom": ["task_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"goal_task_links_id": {
+					"name": "goal_task_links_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"goals": {
+			"name": "goals",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"type": {
+					"name": "type",
+					"type": "varchar(16)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"status": {
+					"name": "status",
+					"type": "varchar(16)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": "'active'"
+				},
+				"title": {
+					"name": "title",
+					"type": "varchar(255)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"description": {
+					"name": "description",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"why": {
+					"name": "why",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"area": {
+					"name": "area",
+					"type": "varchar(64)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"start_date": {
+					"name": "start_date",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"target_date": {
+					"name": "target_date",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"inactivity_days": {
+					"name": "inactivity_days",
+					"type": "int",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": 7
+				},
+				"weekly_target": {
+					"name": "weekly_target",
+					"type": "tinyint",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"completed_at": {
+					"name": "completed_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"sort_order": {
+					"name": "sort_order",
+					"type": "int",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": 0
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"goals_user_status_idx": {
+					"name": "goals_user_status_idx",
+					"columns": ["user_id", "status"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"goals_user_id_users_id_fk": {
+					"name": "goals_user_id_users_id_fk",
+					"tableFrom": "goals",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"goals_id": {
+					"name": "goals_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"habit_checkins": {
+			"name": "habit_checkins",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"goal_id": {
+					"name": "goal_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"day": {
+					"name": "day",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"habit_checkins_uq": {
+					"name": "habit_checkins_uq",
+					"columns": ["goal_id", "day"],
+					"isUnique": true
+				}
+			},
+			"foreignKeys": {
+				"habit_checkins_user_id_users_id_fk": {
+					"name": "habit_checkins_user_id_users_id_fk",
+					"tableFrom": "habit_checkins",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"habit_checkins_goal_id_goals_id_fk": {
+					"name": "habit_checkins_goal_id_goals_id_fk",
+					"tableFrom": "habit_checkins",
+					"tableTo": "goals",
+					"columnsFrom": ["goal_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"habit_checkins_id": {
+					"name": "habit_checkins_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"integrations": {
+			"name": "integrations",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"provider_id": {
+					"name": "provider_id",
+					"type": "varchar(64)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"label": {
+					"name": "label",
+					"type": "varchar(255)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"auth_type": {
+					"name": "auth_type",
+					"type": "varchar(16)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"config": {
+					"name": "config",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"credentials_enc": {
+					"name": "credentials_enc",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"enabled": {
+					"name": "enabled",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": true
+				},
+				"sync_interval_min": {
+					"name": "sync_interval_min",
+					"type": "int",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": 15
+				},
+				"sync_cursor": {
+					"name": "sync_cursor",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"next_sync_at": {
+					"name": "next_sync_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"lease_until": {
+					"name": "lease_until",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"failure_count": {
+					"name": "failure_count",
+					"type": "int",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": 0
+				},
+				"last_sync_at": {
+					"name": "last_sync_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"last_error": {
+					"name": "last_error",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"integrations_user_idx": {
+					"name": "integrations_user_idx",
+					"columns": ["user_id"],
+					"isUnique": false
+				},
+				"integrations_due_idx": {
+					"name": "integrations_due_idx",
+					"columns": ["next_sync_at"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"integrations_user_id_users_id_fk": {
+					"name": "integrations_user_id_users_id_fk",
+					"tableFrom": "integrations",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"integrations_id": {
+					"name": "integrations_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"link_rules": {
+			"name": "link_rules",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"goal_id": {
+					"name": "goal_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"phase_id": {
+					"name": "phase_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"integration_id": {
+					"name": "integration_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"rule_type": {
+					"name": "rule_type",
+					"type": "varchar(64)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"params": {
+					"name": "params",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"link_rules_goal_idx": {
+					"name": "link_rules_goal_idx",
+					"columns": ["goal_id"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"link_rules_user_id_users_id_fk": {
+					"name": "link_rules_user_id_users_id_fk",
+					"tableFrom": "link_rules",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"link_rules_goal_id_goals_id_fk": {
+					"name": "link_rules_goal_id_goals_id_fk",
+					"tableFrom": "link_rules",
+					"tableTo": "goals",
+					"columnsFrom": ["goal_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"link_rules_phase_id_goal_phases_id_fk": {
+					"name": "link_rules_phase_id_goal_phases_id_fk",
+					"tableFrom": "link_rules",
+					"tableTo": "goal_phases",
+					"columnsFrom": ["phase_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"link_rules_integration_id_integrations_id_fk": {
+					"name": "link_rules_integration_id_integrations_id_fk",
+					"tableFrom": "link_rules",
+					"tableTo": "integrations",
+					"columnsFrom": ["integration_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"link_rules_id": {
+					"name": "link_rules_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"metric_entries": {
+			"name": "metric_entries",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"metric_id": {
+					"name": "metric_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"integration_id": {
+					"name": "integration_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"measured_at": {
+					"name": "measured_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"value": {
+					"name": "value",
+					"type": "decimal(14,4)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"note": {
+					"name": "note",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"entries_dedupe_uq": {
+					"name": "entries_dedupe_uq",
+					"columns": ["metric_id", "measured_at", "integration_id"],
+					"isUnique": true
+				},
+				"entries_metric_time_idx": {
+					"name": "entries_metric_time_idx",
+					"columns": ["metric_id", "measured_at"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"metric_entries_user_id_users_id_fk": {
+					"name": "metric_entries_user_id_users_id_fk",
+					"tableFrom": "metric_entries",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"metric_entries_metric_id_metrics_id_fk": {
+					"name": "metric_entries_metric_id_metrics_id_fk",
+					"tableFrom": "metric_entries",
+					"tableTo": "metrics",
+					"columnsFrom": ["metric_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"metric_entries_integration_id_integrations_id_fk": {
+					"name": "metric_entries_integration_id_integrations_id_fk",
+					"tableFrom": "metric_entries",
+					"tableTo": "integrations",
+					"columnsFrom": ["integration_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"metric_entries_id": {
+					"name": "metric_entries_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"metric_groups": {
+			"name": "metric_groups",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"catalog_group": {
+					"name": "catalog_group",
+					"type": "varchar(32)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar(255)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {
+				"metric_groups_user_id_users_id_fk": {
+					"name": "metric_groups_user_id_users_id_fk",
+					"tableFrom": "metric_groups",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"metric_groups_id": {
+					"name": "metric_groups_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"metrics": {
+			"name": "metrics",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"catalog_key": {
+					"name": "catalog_key",
+					"type": "varchar(64)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"name": {
+					"name": "name",
+					"type": "varchar(255)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"unit": {
+					"name": "unit",
+					"type": "varchar(32)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": "''"
+				},
+				"decimals": {
+					"name": "decimals",
+					"type": "tinyint",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": 1
+				},
+				"kind": {
+					"name": "kind",
+					"type": "varchar(16)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": "'point'"
+				},
+				"group_id": {
+					"name": "group_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"is_sensitive": {
+					"name": "is_sensitive",
+					"type": "boolean",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": true
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"metrics_user_catalog_uq": {
+					"name": "metrics_user_catalog_uq",
+					"columns": ["user_id", "catalog_key"],
+					"isUnique": true
+				}
+			},
+			"foreignKeys": {
+				"metrics_user_id_users_id_fk": {
+					"name": "metrics_user_id_users_id_fk",
+					"tableFrom": "metrics",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"metrics_group_id_metric_groups_id_fk": {
+					"name": "metrics_group_id_metric_groups_id_fk",
+					"tableFrom": "metrics",
+					"tableTo": "metric_groups",
+					"columnsFrom": ["group_id"],
+					"columnsTo": ["id"],
+					"onDelete": "set null",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"metrics_id": {
+					"name": "metrics_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"quarterly_review_items": {
+			"name": "quarterly_review_items",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"review_id": {
+					"name": "review_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"goal_id": {
+					"name": "goal_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"snapshot": {
+					"name": "snapshot",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"intention": {
+					"name": "intention",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"qreview_items_uq": {
+					"name": "qreview_items_uq",
+					"columns": ["review_id", "goal_id"],
+					"isUnique": true
+				}
+			},
+			"foreignKeys": {
+				"quarterly_review_items_user_id_users_id_fk": {
+					"name": "quarterly_review_items_user_id_users_id_fk",
+					"tableFrom": "quarterly_review_items",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"quarterly_review_items_review_id_quarterly_reviews_id_fk": {
+					"name": "quarterly_review_items_review_id_quarterly_reviews_id_fk",
+					"tableFrom": "quarterly_review_items",
+					"tableTo": "quarterly_reviews",
+					"columnsFrom": ["review_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"quarterly_review_items_goal_id_goals_id_fk": {
+					"name": "quarterly_review_items_goal_id_goals_id_fk",
+					"tableFrom": "quarterly_review_items",
+					"tableTo": "goals",
+					"columnsFrom": ["goal_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"quarterly_review_items_id": {
+					"name": "quarterly_review_items_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"quarterly_reviews": {
+			"name": "quarterly_reviews",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"quarter_start": {
+					"name": "quarter_start",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"completed_at": {
+					"name": "completed_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"notes": {
+					"name": "notes",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"qreviews_user_quarter_uq": {
+					"name": "qreviews_user_quarter_uq",
+					"columns": ["user_id", "quarter_start"],
+					"isUnique": true
+				}
+			},
+			"foreignKeys": {
+				"quarterly_reviews_user_id_users_id_fk": {
+					"name": "quarterly_reviews_user_id_users_id_fk",
+					"tableFrom": "quarterly_reviews",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"quarterly_reviews_id": {
+					"name": "quarterly_reviews_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"sessions": {
+			"name": "sessions",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "varchar(64)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"expires_at": {
+					"name": "expires_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"sessions_user_idx": {
+					"name": "sessions_user_idx",
+					"columns": ["user_id"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"sessions_user_id_users_id_fk": {
+					"name": "sessions_user_id_users_id_fk",
+					"tableFrom": "sessions",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"sessions_id": {
+					"name": "sessions_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"sync_runs": {
+			"name": "sync_runs",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"integration_id": {
+					"name": "integration_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"started_at": {
+					"name": "started_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"finished_at": {
+					"name": "finished_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"status": {
+					"name": "status",
+					"type": "varchar(16)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"stats": {
+					"name": "stats",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"error": {
+					"name": "error",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"sync_runs_integration_idx": {
+					"name": "sync_runs_integration_idx",
+					"columns": ["integration_id", "started_at"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"sync_runs_user_id_users_id_fk": {
+					"name": "sync_runs_user_id_users_id_fk",
+					"tableFrom": "sync_runs",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"sync_runs_integration_id_integrations_id_fk": {
+					"name": "sync_runs_integration_id_integrations_id_fk",
+					"tableFrom": "sync_runs",
+					"tableTo": "integrations",
+					"columnsFrom": ["integration_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"sync_runs_id": {
+					"name": "sync_runs_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"tasks": {
+			"name": "tasks",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"integration_id": {
+					"name": "integration_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"title": {
+					"name": "title",
+					"type": "varchar(1024)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"description": {
+					"name": "description",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"status": {
+					"name": "status",
+					"type": "varchar(16)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": "'open'"
+				},
+				"due_date": {
+					"name": "due_date",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"priority": {
+					"name": "priority",
+					"type": "tinyint",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": 1
+				},
+				"duration_min": {
+					"name": "duration_min",
+					"type": "int",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"container_ids": {
+					"name": "container_ids",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"tags": {
+					"name": "tags",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"url": {
+					"name": "url",
+					"type": "varchar(1024)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"completed_at": {
+					"name": "completed_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"deleted_at": {
+					"name": "deleted_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"tasks_user_status_idx": {
+					"name": "tasks_user_status_idx",
+					"columns": ["user_id", "status"],
+					"isUnique": false
+				}
+			},
+			"foreignKeys": {
+				"tasks_user_id_users_id_fk": {
+					"name": "tasks_user_id_users_id_fk",
+					"tableFrom": "tasks",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"tasks_integration_id_integrations_id_fk": {
+					"name": "tasks_integration_id_integrations_id_fk",
+					"tableFrom": "tasks",
+					"tableTo": "integrations",
+					"columnsFrom": ["integration_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"tasks_id": {
+					"name": "tasks_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"users": {
+			"name": "users",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"email": {
+					"name": "email",
+					"type": "varchar(255)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"password_hash": {
+					"name": "password_hash",
+					"type": "varchar(255)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"locale": {
+					"name": "locale",
+					"type": "varchar(10)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": "'sr-latn'"
+				},
+				"timezone": {
+					"name": "timezone",
+					"type": "varchar(64)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": "'Europe/Belgrade'"
+				},
+				"week_start": {
+					"name": "week_start",
+					"type": "tinyint",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false,
+					"default": 1
+				},
+				"capacity_weekday_min": {
+					"name": "capacity_weekday_min",
+					"type": "smallint",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"capacity_weekend_min": {
+					"name": "capacity_weekend_min",
+					"type": "smallint",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"created_at": {
+					"name": "created_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				}
+			},
+			"indexes": {},
+			"foreignKeys": {},
+			"compositePrimaryKeys": {
+				"users_id": {
+					"name": "users_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {
+				"users_email_unique": {
+					"name": "users_email_unique",
+					"columns": ["email"]
+				}
+			},
+			"checkConstraint": {}
+		},
+		"weekly_review_items": {
+			"name": "weekly_review_items",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"review_id": {
+					"name": "review_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"goal_id": {
+					"name": "goal_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"snapshot": {
+					"name": "snapshot",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"focus": {
+					"name": "focus",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"review_items_uq": {
+					"name": "review_items_uq",
+					"columns": ["review_id", "goal_id"],
+					"isUnique": true
+				}
+			},
+			"foreignKeys": {
+				"weekly_review_items_user_id_users_id_fk": {
+					"name": "weekly_review_items_user_id_users_id_fk",
+					"tableFrom": "weekly_review_items",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"weekly_review_items_review_id_weekly_reviews_id_fk": {
+					"name": "weekly_review_items_review_id_weekly_reviews_id_fk",
+					"tableFrom": "weekly_review_items",
+					"tableTo": "weekly_reviews",
+					"columnsFrom": ["review_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				},
+				"weekly_review_items_goal_id_goals_id_fk": {
+					"name": "weekly_review_items_goal_id_goals_id_fk",
+					"tableFrom": "weekly_review_items",
+					"tableTo": "goals",
+					"columnsFrom": ["goal_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"weekly_review_items_id": {
+					"name": "weekly_review_items_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		},
+		"weekly_reviews": {
+			"name": "weekly_reviews",
+			"columns": {
+				"id": {
+					"name": "id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"user_id": {
+					"name": "user_id",
+					"type": "char(26)",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"week_start": {
+					"name": "week_start",
+					"type": "date",
+					"primaryKey": false,
+					"notNull": true,
+					"autoincrement": false
+				},
+				"completed_at": {
+					"name": "completed_at",
+					"type": "datetime(3)",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				},
+				"notes": {
+					"name": "notes",
+					"type": "text",
+					"primaryKey": false,
+					"notNull": false,
+					"autoincrement": false
+				}
+			},
+			"indexes": {
+				"reviews_user_week_uq": {
+					"name": "reviews_user_week_uq",
+					"columns": ["user_id", "week_start"],
+					"isUnique": true
+				}
+			},
+			"foreignKeys": {
+				"weekly_reviews_user_id_users_id_fk": {
+					"name": "weekly_reviews_user_id_users_id_fk",
+					"tableFrom": "weekly_reviews",
+					"tableTo": "users",
+					"columnsFrom": ["user_id"],
+					"columnsTo": ["id"],
+					"onDelete": "cascade",
+					"onUpdate": "no action"
+				}
+			},
+			"compositePrimaryKeys": {
+				"weekly_reviews_id": {
+					"name": "weekly_reviews_id",
+					"columns": ["id"]
+				}
+			},
+			"uniqueConstraints": {},
+			"checkConstraint": {}
+		}
+	},
+	"views": {},
+	"_meta": {
+		"schemas": {},
+		"tables": {},
+		"columns": {}
+	},
+	"internal": {
+		"tables": {},
+		"indexes": {}
+	}
 }

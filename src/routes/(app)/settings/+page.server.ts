@@ -10,9 +10,11 @@ import { deleteAccount } from '../../../lib/server/repos/account';
 import {
 	findUserById,
 	setPassword,
+	setWeatherPlace,
 	updateUserSettings,
 	verifyPassword
 } from '../../../lib/server/repos/users';
+import { searchPlaces } from '../../../lib/server/weather';
 import type { Actions } from './$types';
 
 const hours = z.preprocess(
@@ -44,6 +46,12 @@ const schema = z.object({
 	capacityWeekendMin: hours
 });
 
+const placeSchema = z.object({
+	label: z.string().trim().min(1).max(120),
+	lat: z.coerce.number().min(-90).max(90),
+	lon: z.coerce.number().min(-180).max(180)
+});
+
 export const load = () => ({ timezones: Intl.supportedValuesOf('timeZone') });
 
 export const actions: Actions = {
@@ -68,6 +76,25 @@ export const actions: Actions = {
 		await deleteAccount({ userId: user.id });
 		clearSessionCookie(cookies);
 		redirect(303, '/login');
+	},
+
+	weatherSearch: async ({ request, locals }) => {
+		const query = String((await request.formData()).get('city') ?? '').trim();
+		if (query.length < 2 || query.length > 80) return fail(400, { weatherError: 'none' as const });
+		const places = await searchPlaces(query, locals.user!.locale === 'en' ? 'en' : 'sr');
+		if (places === null) return fail(502, { weatherError: 'failed' as const });
+		if (places.length === 0) return fail(404, { weatherError: 'none' as const });
+		return { places };
+	},
+
+	weatherSet: async ({ request, locals }) => {
+		const parsed = placeSchema.safeParse(Object.fromEntries(await request.formData()));
+		if (!parsed.success) return fail(400, { weatherError: 'failed' as const });
+		await setWeatherPlace({ userId: locals.user!.id }, parsed.data);
+	},
+
+	weatherClear: async ({ locals }) => {
+		await setWeatherPlace({ userId: locals.user!.id }, null);
 	},
 
 	save: async ({ request, locals, cookies }) => {

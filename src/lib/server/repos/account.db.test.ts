@@ -7,6 +7,7 @@ import { saveReviewStep } from '../services/review';
 import { saveQuarterStep } from '../services/quarter-review';
 import { quarterOf } from '../../core/quarter';
 import { deleteAccount, EXPORT_TABLES, exportUserData } from './account';
+import { createCounter } from './counters';
 import { addNote, addPhase, createGoal } from './goals';
 import { setCheckin } from './habits';
 import { createIntegration, recordSyncRun } from './integrations';
@@ -30,6 +31,7 @@ async function seed(ctx: { userId: string }, tag: string) {
 	await addNote(ctx, goal.id, `${tag} note`);
 	const habit = await createGoal(ctx, { type: 'habit', title: `${tag} habit`, weeklyTarget: 3 });
 	await setCheckin(ctx, habit.id, '2026-11-02', true);
+	await createCounter(ctx, { title: `${tag} counter`, startDate: '2026-11-01' });
 	const metric = await createCustomMetric(ctx, { name: `${tag} metric`, unit: 'kg' });
 	await addEntry(ctx, { metricId: metric.id, value: 90 });
 	await linkMetricToGoal(ctx, {
