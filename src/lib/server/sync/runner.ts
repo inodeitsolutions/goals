@@ -75,13 +75,18 @@ export async function syncIntegration(
 		}
 
 		if (pull) {
+			// A metrics-only source keeps the module version it last pulled with as its cursor: a
+			// newer module may cover more metrics, so it re-reads the whole backfill once.
+			const pulledWith = `metrics:${opened.mod.manifest.version}`;
+			const since = tasks || cursor === pulledWith ? integration.lastSyncAt : null;
 			const to = new Date();
-			const entries = await pull({ from: metricsFrom(integration.lastSyncAt, to), to });
+			const entries = await pull({ from: metricsFrom(since, to), to });
 			const imported = await importEntries(ctx, integration.id, entries, (key) => ({
 				metric: catalogLabel(key),
 				group: messages.group_bp()
 			}));
 			stats = { ...stats, ...imported };
+			if (!tasks) cursor = pulledWith;
 		}
 
 		if (deadlines) stats = { ...stats, ...(await pushDeadlines(ctx, integration.id, deadlines)) };

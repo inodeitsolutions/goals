@@ -138,7 +138,7 @@
 	"integration_token": "API token",
 	"integration_token_help": "Stored encrypted.",
 	"integration_token_help_todoist": "Todoist: Settings → Integrations → Developer → API token. Stored encrypted.",
-	"integration_token_help_garmin": "Garmin Connect (web): Settings → Personal API → Create Key. Imports weight and body composition, resting heart rate and VO2 max; blood pressure and Endurance Score still come from CSV. The key expires within a year. Stored encrypted.",
+	"integration_token_help_garmin": "Garmin Connect (web): Settings → Personal API → Create Key. Imports weight and body composition, resting heart rate, HRV, sleep, steps, calories, intensity minutes, stress, Body Battery, respiration, SpO2 and VO2 max; blood pressure and Endurance Score still come from CSV. The key expires within a year. Stored encrypted.",
 	"integration_token_invalid": "The token was rejected. Check it and try again.",
 	"integration_token_replace": "Replace token",
 	"integration_sync_now": "Sync now",

@@ -138,7 +138,7 @@
 	"integration_token": "API token",
 	"integration_token_help": "Čuva se šifrovan.",
 	"integration_token_help_todoist": "Todoist: Podešavanja → Integracije → Developer → API token. Čuva se šifrovan.",
-	"integration_token_help_garmin": "Garmin Connect (web): Podešavanja → Personal API → Create Key. Uvozi težinu i sastav tela, puls u mirovanju i VO2 max; pritisak i Endurance Score i dalje idu preko CSV-a. Ključ ističe najkasnije za godinu dana. Čuva se šifrovan.",
+	"integration_token_help_garmin": "Garmin Connect (web): Podešavanja → Personal API → Create Key. Uvozi težinu i sastav tela, puls u mirovanju, HRV, san, korake, kalorije, minute intenziteta, stres, Body Battery, disanje, SpO2 i VO2 max; pritisak i Endurance Score i dalje idu preko CSV-a. Ključ ističe najkasnije za godinu dana. Čuva se šifrovan.",
 	"integration_token_invalid": "Token je odbijen. Proveri ga i pokušaj ponovo.",
 	"integration_token_replace": "Zameni token",
 	"integration_sync_now": "Sinhronizuj sada",

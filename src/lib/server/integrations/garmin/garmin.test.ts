@@ -61,33 +61,59 @@ function mockApi(seen: { path: string; query: string; auth: string | null }[] = 
 			if (u.searchParams.get('startDate') !== '2026-11-01') return HttpResponse.json({ data: [] });
 			return HttpResponse.json({
 				data: [
-					{ calendarDate: '2026-11-02', heartRate: { restingValue: 52 } },
-					{ calendarDate: '2026-11-03', heartRate: null }
+					{
+						calendarDate: '2026-11-02',
+						heartRate: { restingValue: 52 },
+						movement: { steps: { value: 9120, goal: 8000 } },
+						calories: { burnedActive: 640 },
+						intensityMinutes: { moderate: 20, vigorous: 15 },
+						stress: { avgLevel: 31 },
+						bodyBattery: { minValue: 18, maxValue: 92 },
+						respiration: { avgValue: 14 },
+						pulseOx: { avgValue: 96 }
+					},
+					{ calendarDate: '2026-11-03', heartRate: null, movement: { steps: null } }
 				]
 			});
 		}),
-		http.get(`${GARMIN_BASE}/activitylist-service/activities/search/activities`, ({ request }) => {
+		http.get(`${GARMIN_BASE}/hrv-service/hrv/daily/:s/:e`, ({ request, params }) => {
+			log(request);
+			// no data is a 204 without a body
+			if (params.s !== '2026-11-01') return new HttpResponse(null, { status: 204 });
+			return HttpResponse.json({
+				hrvSummaries: [
+					{ calendarDate: '2026-11-02', lastNightAvg: 48, weeklyAvg: 45 },
+					{ calendarDate: '2026-11-03', lastNightAvg: null }
+				]
+			});
+		}),
+		http.get(`${GARMIN_BASE}/sleep-service/sleep/dailySleepSummariesByDate`, ({ request }) => {
 			log(request);
 			const u = new URL(request.url);
-			expect(u.searchParams.get('requiredField')).toBe('vO2MaxValue');
 			if (u.searchParams.get('startDate') !== '2026-11-01') return HttpResponse.json([]);
-			const start = Number(u.searchParams.get('start'));
-			// first page is full (99) so the provider must ask for a second one
-			const page =
-				start === 0
-					? Array.from({ length: 99 }, (_, i) => ({
-							activityId: i,
-							startTimeGMT: `2026-11-0${1 + (i % 2)} 0${6 + Math.floor(i / 60)}:${String(i % 60).padStart(2, '0')}:00`,
-							vO2MaxValue: 51
-						}))
-					: [{ activityId: 999, startTimeGMT: '2026-11-03 17:00:00', vO2MaxValue: 52 }];
-			return HttpResponse.json(page);
+			return HttpResponse.json([
+				{
+					calendarDate: '2026-11-02',
+					sleepTimeSeconds: 27000,
+					sleepScores: { overall: { value: 81 }, deepPercentage: { value: 17 } }
+				},
+				{ calendarDate: '2026-11-03', sleepTimeSeconds: 25200, sleepScores: null }
+			]);
+		}),
+		http.get(`${GARMIN_BASE}/metrics-service/metrics/maxmet/daily/:s/:e`, ({ request, params }) => {
+			log(request);
+			if (params.s !== '2026-11-01') return HttpResponse.json([]);
+			return HttpResponse.json([
+				{ generic: { calendarDate: '2026-11-02', vo2MaxPreciseValue: 51.4, vo2MaxValue: 51 } },
+				{ generic: { calendarDate: '2026-11-03', vo2MaxValue: 52 }, cycling: null },
+				{ generic: null, cycling: { calendarDate: '2026-11-03', vo2MaxValue: 47 } }
+			]);
 		})
 	);
 }
 
 describe('garmin personal api', () => {
-	it('exchanges the key once and maps weight, resting HR and VO2 max', async () => {
+	it('exchanges the key once and maps weight, daily, HRV, sleep and VO2 max values', async () => {
 		const seen: { path: string; query: string; auth: string | null }[] = [];
 		mockApi(seen);
 		const entries = await provider().metrics!.fetchEntries!({
@@ -111,11 +137,28 @@ describe('garmin personal api', () => {
 		expect(at('heart.resting_hr')).toEqual([
 			expect.objectContaining({ value: 52, measuredAt: new Date('2026-11-02T11:00:00Z') })
 		]);
-		expect(at('activity.vo2max')).toHaveLength(100);
+		const noon = new Date('2026-11-02T11:00:00Z');
+		const day = (key: string) =>
+			at(key)
+				.filter((e) => e.measuredAt.getTime() === noon.getTime())
+				.map((e) => e.value);
+		expect(day('activity.steps')).toEqual([9120]);
+		expect(day('activity.active_kcal')).toEqual([640]);
+		expect(day('activity.intensity_min')).toEqual([50]); // vigorous counts twice
+		expect(day('wellness.stress')).toEqual([31]);
+		expect(day('wellness.body_battery_max')).toEqual([92]);
+		expect(day('wellness.body_battery_min')).toEqual([18]);
+		expect(day('wellness.respiration')).toEqual([14]);
+		expect(day('wellness.spo2')).toEqual([96]);
+		expect(at('activity.steps')).toHaveLength(1); // a day without a value is skipped
+		expect(at('heart.hrv').map((e) => e.value)).toEqual([48]);
+		expect(at('sleep.hours').map((e) => e.value)).toEqual([7.5, 7]);
+		expect(at('sleep.score').map((e) => e.value)).toEqual([81]);
+		expect(at('activity.vo2max').map((e) => e.value)).toEqual([51.4, 52]);
 		expect(new Set(entries.map((e) => e.externalId)).size).toBe(entries.length);
 	});
 
-	it('walks long ranges in 31-day windows', async () => {
+	it('walks long ranges in 28-day windows', async () => {
 		const seen: { path: string; query: string; auth: string | null }[] = [];
 		mockApi(seen);
 		await provider('key-1', 'UTC').metrics!.fetchEntries!({
@@ -123,9 +166,14 @@ describe('garmin personal api', () => {
 			to: new Date('2026-03-15T00:00:00Z')
 		});
 		expect(seen.filter((s) => s.path.includes('weight')).map((s) => s.path)).toEqual([
-			'/weight-service/weight/range/2026-01-01/2026-01-31',
-			'/weight-service/weight/range/2026-02-01/2026-03-03',
-			'/weight-service/weight/range/2026-03-04/2026-03-15'
+			'/weight-service/weight/range/2026-01-01/2026-01-28',
+			'/weight-service/weight/range/2026-01-29/2026-02-25',
+			'/weight-service/weight/range/2026-02-26/2026-03-15'
+		]);
+		expect(seen.filter((s) => s.path.includes('maxmet')).map((s) => s.path)).toEqual([
+			'/metrics-service/metrics/maxmet/daily/2026-01-01/2026-01-28',
+			'/metrics-service/metrics/maxmet/daily/2026-01-29/2026-02-25',
+			'/metrics-service/metrics/maxmet/daily/2026-02-26/2026-03-15'
 		]);
 	});
 

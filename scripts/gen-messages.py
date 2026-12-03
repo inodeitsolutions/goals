@@ -141,7 +141,7 @@ M = {
  'integration_token': ('API token', 'API token'),
  'integration_token_help': ('Čuva se šifrovan.', 'Stored encrypted.'),
  'integration_token_help_todoist': ('Todoist: Podešavanja → Integracije → Developer → API token. Čuva se šifrovan.', 'Todoist: Settings → Integrations → Developer → API token. Stored encrypted.'),
- 'integration_token_help_garmin': ('Garmin Connect (web): Podešavanja → Personal API → Create Key. Uvozi težinu i sastav tela, puls u mirovanju i VO2 max; pritisak i Endurance Score i dalje idu preko CSV-a. Ključ ističe najkasnije za godinu dana. Čuva se šifrovan.', 'Garmin Connect (web): Settings → Personal API → Create Key. Imports weight and body composition, resting heart rate and VO2 max; blood pressure and Endurance Score still come from CSV. The key expires within a year. Stored encrypted.'),
+ 'integration_token_help_garmin': ('Garmin Connect (web): Podešavanja → Personal API → Create Key. Uvozi težinu i sastav tela, puls u mirovanju, HRV, san, korake, kalorije, minute intenziteta, stres, Body Battery, disanje, SpO2 i VO2 max; pritisak i Endurance Score i dalje idu preko CSV-a. Ključ ističe najkasnije za godinu dana. Čuva se šifrovan.', 'Garmin Connect (web): Settings → Personal API → Create Key. Imports weight and body composition, resting heart rate, HRV, sleep, steps, calories, intensity minutes, stress, Body Battery, respiration, SpO2 and VO2 max; blood pressure and Endurance Score still come from CSV. The key expires within a year. Stored encrypted.'),
  'integration_token_invalid': ('Token je odbijen. Proveri ga i pokušaj ponovo.', 'The token was rejected. Check it and try again.'),
  'integration_token_replace': ('Zameni token', 'Replace token'),
  'integration_sync_now': ('Sinhronizuj sada', 'Sync now'),

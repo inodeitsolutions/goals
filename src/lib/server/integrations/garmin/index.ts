@@ -3,28 +3,32 @@ import { addDays, dateIn } from '../../../core/calendar';
 import { ProviderAuthError, type IntegrationModule, type MetricEntryInput } from '../sdk';
 import { GarminClient } from './client';
 import {
-	mapRestingHr,
+	mapDaily,
+	mapHrv,
+	mapSleep,
 	mapVo2Max,
 	mapWeights,
-	type ActivitySummary,
 	type DailySummaries,
+	type HrvSummaries,
+	type MaxMet,
+	type SleepSummary,
 	type WeightRange
 } from './map';
 
-/** Range requests are split into windows; some Garmin endpoints cap a request at 31 days. */
-const WINDOW_DAYS = 31;
-const PAGE = 99;
+/** Range requests are split into windows; the sleep endpoint caps a request at 31 days. */
+const WINDOW_DAYS = 28;
 
 /**
  * Garmin Connect Personal API (personal key from Garmin Connect -> Settings -> Personal API).
- * Pulls weight/body composition, daily resting HR and VO2 max. Blood pressure and Endurance
- * Score are not offered by this API, so they stay with the CSV import.
+ * Pulls weight/body composition, the daily summary (resting HR, steps, active calories,
+ * intensity minutes, stress, Body Battery, respiration, SpO2), HRV, sleep and VO2 max. Blood
+ * pressure and Endurance Score are not offered by this API, so they stay with the CSV import.
  */
 export const garmin: IntegrationModule = {
 	manifest: {
 		id: 'garmin',
 		name: 'Garmin Connect (Personal API)',
-		version: '1.0.0',
+		version: '1.1.0',
 		capabilities: ['metrics'],
 		auth: { type: 'api_token' },
 		configSchema: z.object({}),
@@ -55,21 +59,21 @@ export const garmin: IntegrationModule = {
 							startDate: start,
 							endDate: end
 						});
-						out.push(...mapWeights(weights), ...mapRestingHr(daily, ctx.timezone));
-						for (let page = 0; ; page += PAGE) {
-							const acts = await c.get<ActivitySummary[]>(
-								'/activitylist-service/activities/search/activities',
-								{
-									startDate: start,
-									endDate: end,
-									requiredField: 'vO2MaxValue',
-									start: page,
-									limit: PAGE
-								}
-							);
-							out.push(...mapVo2Max(acts));
-							if (!acts || acts.length < PAGE) break;
-						}
+						const hrv = await c.get<HrvSummaries>(`/hrv-service/hrv/daily/${start}/${end}`);
+						const sleep = await c.get<SleepSummary[]>(
+							'/sleep-service/sleep/dailySleepSummariesByDate',
+							{ startDate: start, endDate: end }
+						);
+						const vo2 = await c.get<MaxMet[]>(
+							`/metrics-service/metrics/maxmet/daily/${start}/${end}`
+						);
+						out.push(
+							...mapWeights(weights),
+							...mapDaily(daily, ctx.timezone),
+							...mapHrv(hrv, ctx.timezone),
+							...mapSleep(sleep, ctx.timezone),
+							...mapVo2Max(vo2, ctx.timezone)
+						);
 					}
 					return out;
 				}

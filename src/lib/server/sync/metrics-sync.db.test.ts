@@ -3,7 +3,8 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 // A metrics-only pull provider; tests read the requested ranges from `remote.ranges`.
 const remote = vi.hoisted(() => ({
 	ranges: [] as { from: Date; to: Date }[],
-	value: 90
+	value: 90,
+	version: '1'
 }));
 
 vi.mock('../integrations/registry', async () => {
@@ -12,7 +13,9 @@ vi.mock('../integrations/registry', async () => {
 		manifest: {
 			id: 'pull',
 			name: 'Pull',
-			version: '1',
+			get version() {
+				return remote.version;
+			},
 			capabilities: ['metrics'],
 			auth: { type: 'none' },
 			configSchema: z.object({}),
@@ -72,5 +75,15 @@ describe('metric pulls in the sync runner', () => {
 		expect(entries).toHaveLength(1);
 		expect(Number(entries[0].value)).toBe(89.5);
 		expect((await getIntegration(A, id))!.nextSyncAt).not.toBeNull();
+	});
+
+	it('re-reads a year once after the module version changes', async () => {
+		remote.version = '2';
+		expect(await syncIntegration(A, id)).toBe('ok');
+		expect(await syncIntegration(A, id)).toBe('ok');
+		const [again, after] = remote.ranges.slice(-2);
+		const days = (r: { from: Date; to: Date }) => (r.to.getTime() - r.from.getTime()) / 86_400_000;
+		expect(Math.round(days(again))).toBe(365);
+		expect(days(after)).toBeLessThan(4);
 	});
 });

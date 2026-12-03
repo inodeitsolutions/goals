@@ -15,13 +15,36 @@ export interface WeightMetric {
 export interface WeightRange {
 	dailyWeightSummaries?: { allWeightMetrics?: WeightMetric[] | null }[] | null;
 }
-export interface DailySummaries {
-	data?: { calendarDate?: string | null; heartRate?: { restingValue?: number | null } | null }[];
+/** One day of `/usersummary-service/v2/dailysummaries` (UserDailySummaryV2DTO). */
+export interface DailySummary {
+	calendarDate?: string | null;
+	heartRate?: { restingValue?: number | null } | null;
+	movement?: { steps?: { value?: number | null } | null } | null;
+	calories?: { burnedActive?: number | null } | null;
+	intensityMinutes?: { moderate?: number | null; vigorous?: number | null } | null;
+	stress?: { avgLevel?: number | null } | null;
+	bodyBattery?: { minValue?: number | null; maxValue?: number | null } | null;
+	respiration?: { avgValue?: number | null } | null;
+	pulseOx?: { avgValue?: number | null } | null;
 }
-export interface ActivitySummary {
-	activityId?: number;
-	startTimeGMT?: string | null;
-	vO2MaxValue?: number | null;
+export interface DailySummaries {
+	data?: DailySummary[] | null;
+}
+export interface HrvSummaries {
+	hrvSummaries?: { calendarDate?: string | null; lastNightAvg?: number | null }[] | null;
+}
+export interface SleepSummary {
+	calendarDate?: string | null;
+	sleepTimeSeconds?: number | null;
+	sleepScores?: Record<string, { value?: number | null } | null> | null;
+}
+interface Vo2Max {
+	calendarDate?: string | null;
+	vo2MaxPreciseValue?: number | null;
+	vo2MaxValue?: number | null;
+}
+export interface MaxMet {
+	generic?: Vo2Max | null;
 }
 
 const entry = (catalogKey: string, measuredAt: Date, value: number): MetricEntryInput => ({
@@ -66,19 +89,64 @@ export function mapWeights(res: WeightRange | null): MetricEntryInput[] {
 	return out;
 }
 
-/** Daily resting HR, stored at local noon like the CSV import so both line up on a chart. */
-export function mapRestingHr(res: DailySummaries | null, timezone: string): MetricEntryInput[] {
+/** Daily values are stored at local noon like the CSV import so both line up on a chart. */
+const daily = (
+	catalogKey: string,
+	day: string | null | undefined,
+	value: number | null | undefined,
+	timezone: string
+): MetricEntryInput[] =>
+	day && valid(value) ? [entry(catalogKey, localToUtc(`${day}T12:00`, timezone), value)] : [];
+
+/** Everything the daily summary carries: resting HR, steps, calories, stress, Body Battery... */
+export function mapDaily(res: DailySummaries | null, timezone: string): MetricEntryInput[] {
 	return (res?.data ?? []).flatMap((d) => {
-		const v = d.heartRate?.restingValue;
-		if (!d.calendarDate || !valid(v)) return [];
-		return [entry('heart.resting_hr', localToUtc(`${d.calendarDate}T12:00`, timezone), v)];
+		const day = d.calendarDate;
+		const im = d.intensityMinutes;
+		// Garmin counts a vigorous minute twice, as in the weekly goal shown in Connect.
+		const intensity = im ? (im.moderate ?? 0) + 2 * (im.vigorous ?? 0) : null;
+		return [
+			...daily('heart.resting_hr', day, d.heartRate?.restingValue, timezone),
+			...daily('activity.steps', day, d.movement?.steps?.value, timezone),
+			...daily('activity.active_kcal', day, d.calories?.burnedActive, timezone),
+			...daily('activity.intensity_min', day, intensity, timezone),
+			...daily('wellness.stress', day, d.stress?.avgLevel, timezone),
+			...daily('wellness.body_battery_max', day, d.bodyBattery?.maxValue, timezone),
+			...daily('wellness.body_battery_min', day, d.bodyBattery?.minValue, timezone),
+			...daily('wellness.respiration', day, d.respiration?.avgValue, timezone),
+			...daily('wellness.spo2', day, d.pulseOx?.avgValue, timezone)
+		];
 	});
 }
 
-/** Garmin's VO2 max estimate as recorded on each activity that produced one. */
-export function mapVo2Max(list: ActivitySummary[] | null): MetricEntryInput[] {
-	return (list ?? []).flatMap((a) => {
-		const at = parseGmt(a.startTimeGMT);
-		return at && valid(a.vO2MaxValue) ? [entry('activity.vo2max', at, a.vO2MaxValue)] : [];
-	});
+/** Overnight HRV average per day. */
+export function mapHrv(res: HrvSummaries | null, timezone: string): MetricEntryInput[] {
+	return (res?.hrvSummaries ?? []).flatMap((h) =>
+		daily('heart.hrv', h.calendarDate, h.lastNightAvg, timezone)
+	);
+}
+
+/** Sleep duration (naps excluded) and the overall sleep score. */
+export function mapSleep(list: SleepSummary[] | null, timezone: string): MetricEntryInput[] {
+	return (list ?? []).flatMap((s) => [
+		...daily(
+			'sleep.hours',
+			s.calendarDate,
+			valid(s.sleepTimeSeconds) ? s.sleepTimeSeconds / 3600 : null,
+			timezone
+		),
+		...daily('sleep.score', s.calendarDate, s.sleepScores?.overall?.value, timezone)
+	]);
+}
+
+/** Garmin's daily VO2 max (the general one; cycling and rowing estimates are ignored). */
+export function mapVo2Max(list: MaxMet[] | null, timezone: string): MetricEntryInput[] {
+	return (list ?? []).flatMap((m) =>
+		daily(
+			'activity.vo2max',
+			m.generic?.calendarDate,
+			m.generic?.vo2MaxPreciseValue ?? m.generic?.vo2MaxValue,
+			timezone
+		)
+	);
 }
