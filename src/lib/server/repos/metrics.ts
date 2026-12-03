@@ -98,6 +98,29 @@ export async function ensureCatalogMetric(
 	return (await getMetric(ctx, res.id))!;
 }
 
+/**
+ * Hides a metric from lists (or shows it again). Entries stay and synced data keeps arriving.
+ * A grouped metric (blood pressure) is hidden together with the rest of its group.
+ */
+export async function setMetricHidden(
+	ctx: UserContext,
+	id: string,
+	hidden: boolean
+): Promise<void> {
+	const metric = await getMetric(ctx, id);
+	if (!metric) throw new NotFoundError('metric');
+	await db
+		.update(metrics)
+		.set({ hidden })
+		.where(
+			owned(
+				ctx,
+				metrics,
+				metric.groupId ? eq(metrics.groupId, metric.groupId) : eq(metrics.id, metric.id)
+			)
+		);
+}
+
 export const catalogKeys = METRIC_CATALOG.map((m) => m.key);
 
 // --- entries ---

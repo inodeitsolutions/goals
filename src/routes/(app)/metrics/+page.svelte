@@ -40,6 +40,24 @@
 	</div>
 {/if}
 
+{#if data.hidden.length > 0}
+	<details class="mb-6">
+		<summary class="muted cursor-pointer">{m.metrics_hidden({ count: data.hidden.length })}</summary
+		>
+		<ul class="card mt-2 divide-y divide-neutral-100 py-1 dark:divide-neutral-800">
+			{#each data.hidden as mt (mt.id)}
+				<li class="flex items-center justify-between gap-2 py-2">
+					<a class="link-quiet" href={`/metrics/${mt.id}`}>{metricName(mt)}</a>
+					<form method="POST" action="?/show" use:enhance>
+						<input type="hidden" name="id" value={mt.id} />
+						<button class="btn-ghost">{m.metric_show()}</button>
+					</form>
+				</li>
+			{/each}
+		</ul>
+	</details>
+{/if}
+
 <section class="card max-w-xl">
 	<h2 class="mb-3 font-semibold">{m.metric_new()}</h2>
 	<div class="seg mb-3">

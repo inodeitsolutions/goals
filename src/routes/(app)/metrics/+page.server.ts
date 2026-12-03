@@ -7,7 +7,8 @@ import {
 	createCustomMetric,
 	ensureCatalogMetric,
 	latestEntries,
-	listMetrics
+	listMetrics,
+	setMetricHidden
 } from '../../../lib/server/repos/metrics';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -22,17 +23,22 @@ export const load: PageServerLoad = async ({ locals }) => {
 	);
 	const have = new Set(metrics.map((x) => x.catalogKey));
 	return {
-		metrics: metrics.map((x) => ({
-			id: x.id,
-			name: x.name,
-			catalogKey: x.catalogKey,
-			unit: x.unit,
-			decimals: x.decimals,
-			groupId: x.groupId,
-			latest: latest.get(x.id)
-				? { value: Number(latest.get(x.id)!.value), at: latest.get(x.id)!.measuredAt }
-				: null
-		})),
+		hidden: metrics
+			.filter((x) => x.hidden)
+			.map((x) => ({ id: x.id, name: x.name, catalogKey: x.catalogKey })),
+		metrics: metrics
+			.filter((x) => !x.hidden)
+			.map((x) => ({
+				id: x.id,
+				name: x.name,
+				catalogKey: x.catalogKey,
+				unit: x.unit,
+				decimals: x.decimals,
+				groupId: x.groupId,
+				latest: latest.get(x.id)
+					? { value: Number(latest.get(x.id)!.value), at: latest.get(x.id)!.measuredAt }
+					: null
+			})),
 		// `bp` is offered as one combined option that creates all three blood-pressure metrics.
 		catalog: METRIC_CATALOG.filter((c) => !have.has(c.key) && !c.group).map((c) => ({
 			key: c.key,
@@ -61,6 +67,14 @@ export const actions: Actions = {
 		const entry = METRIC_CATALOG.find((c) => c.key === key);
 		if (!entry) return fail(400, { invalid: true });
 		await ensureCatalogMetric(ctx, key, { metric: label(key) });
+	},
+	show: async ({ request, locals }) => {
+		const id = String((await request.formData()).get('id') ?? '');
+		try {
+			await setMetricHidden({ userId: locals.user!.id }, id, false);
+		} catch {
+			return fail(404, { invalid: true });
+		}
 	},
 	custom: async ({ request, locals }) => {
 		const parsed = custom.safeParse(Object.fromEntries(await request.formData()));

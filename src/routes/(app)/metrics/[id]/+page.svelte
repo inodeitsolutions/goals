@@ -11,9 +11,17 @@
 </script>
 
 <a class="link-quiet" href="/metrics">← {m.back()}</a>
-<h1 class="page-title mb-4">
-	{metricName(data.metric)} <span class="muted">{data.metric.unit}</span>
-</h1>
+<div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+	<h1 class="page-title">
+		{metricName(data.metric)} <span class="muted">{data.metric.unit}</span>
+	</h1>
+	<form method="POST" action={data.metric.hidden ? '?/show' : '?/hide'} use:enhance>
+		<button class="link-quiet" title={m.metric_hidden_hint()}
+			>{data.metric.hidden ? m.metric_show() : m.metric_hide()}</button
+		>
+	</form>
+</div>
+{#if data.metric.hidden}<p class="muted mb-4">{m.metric_hidden_hint()}</p>{/if}
 
 {#if hasPoints}
 	<div class="card mb-6">

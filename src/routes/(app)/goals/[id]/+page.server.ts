@@ -124,7 +124,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		ruleAccounts,
 		rules: ruleViews,
 		linkable: allMetrics
-			.filter((x) => !linked.has(x.id))
+			.filter((x) => !linked.has(x.id) && !x.hidden)
 			.map((x) => ({
 				id: x.id,
 				name: x.name,

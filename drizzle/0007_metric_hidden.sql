@@ -1,0 +1,1 @@
+ALTER TABLE `metrics` ADD `hidden` boolean DEFAULT false NOT NULL;

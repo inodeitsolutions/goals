@@ -50,6 +50,13 @@
 			"when": 1796069962927,
 			"tag": "0006_counters_weather",
 			"breakpoints": true
+		},
+		{
+			"idx": 7,
+			"version": "5",
+			"when": 1796298927715,
+			"tag": "0007_metric_hidden",
+			"breakpoints": true
 		}
 	]
 }

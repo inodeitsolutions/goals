@@ -1,11 +1,12 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { z } from 'zod';
 import {
 	addEntry,
 	deleteEntry,
 	getMetric,
 	listEntries,
-	listMetrics
+	listMetrics,
+	setMetricHidden
 } from '../../../../lib/server/repos/metrics';
 import { localToUtc } from '../../../../lib/server/time';
 import type { Actions, PageServerLoad } from './$types';
@@ -37,7 +38,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			name: metric.name,
 			catalogKey: metric.catalogKey,
 			unit: metric.unit,
-			decimals: metric.decimals
+			decimals: metric.decimals,
+			hidden: metric.hidden
 		},
 		series,
 		entries: entries.map((e) => ({
@@ -75,6 +77,13 @@ export const actions: Actions = {
 		} catch {
 			return fail(400, { invalid: true });
 		}
+	},
+	hide: async ({ locals, params }) => {
+		await setMetricHidden({ userId: locals.user!.id }, params.id, true);
+		redirect(303, '/metrics');
+	},
+	show: async ({ locals, params }) => {
+		await setMetricHidden({ userId: locals.user!.id }, params.id, false);
 	},
 	delete: async ({ request, locals }) => {
 		await deleteEntry({ userId: locals.user!.id }, String((await request.formData()).get('id')));

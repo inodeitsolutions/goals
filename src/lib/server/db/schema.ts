@@ -105,6 +105,8 @@ export const metrics = mysqlTable(
 		kind: varchar('kind', { length: 16 }).$type<MetricKind>().notNull().default('point'),
 		groupId: idRef('group_id').references(() => metricGroups.id, { onDelete: 'set null' }),
 		isSensitive: boolean('is_sensitive').notNull().default(true),
+		// Hidden metrics keep their entries and keep syncing; they are only left out of lists.
+		hidden: boolean('hidden').notNull().default(false),
 		createdAt: createdAt()
 	},
 	(t) => [uniqueIndex('metrics_user_catalog_uq').on(t.userId, t.catalogKey)]

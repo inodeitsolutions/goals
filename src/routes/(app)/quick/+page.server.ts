@@ -9,7 +9,8 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
 	const ctx = { userId: locals.user!.id };
-	const [metrics, groups] = await Promise.all([listMetrics(ctx), listGroups(ctx)]);
+	const [all, groups] = await Promise.all([listMetrics(ctx), listGroups(ctx)]);
+	const metrics = all.filter((x) => !x.hidden);
 	const latest = await latestEntries(
 		ctx,
 		metrics.map((x) => x.id)
